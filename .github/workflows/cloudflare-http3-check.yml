@@ -1,4 +1,4 @@
-name: Inspect Cloudflare HTTP/3
+name: Disable Cloudflare HTTP/3
 on:
   workflow_dispatch:
   push:
@@ -13,25 +13,34 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
-      - name: Read HTTP/3 zone setting
+      - name: Turn off QUIC for the approved Cloudflare zone
         run: |
           python3 - <<'PY'
           import json, os
           from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
-          def read(path):
+          def api(path, data=None):
               request = Request("https://api.cloudflare.com/client/v4/" + path,
-                                headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_API_TOKEN"]})
+                                data=None if data is None else json.dumps(data).encode(),
+                                headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_API_TOKEN"],
+                                         "Content-Type": "application/json"},
+                                method="GET" if data is None else "PATCH")
               try:
                   with urlopen(request, timeout=12) as response:
                       return json.load(response)["result"]
               except HTTPError as error:
                   raise SystemExit(f"Cloudflare returned HTTP {error.code} for {path}.")
-          zones = read("zones?name=blackintellisense.cloud")
+          zones = api("zones?name=blackintellisense.cloud")
           if len(zones) != 1 or zones[0].get("status") != "active":
               raise SystemExit("The expected active zone was not found.")
-          setting = read(f"zones/{zones[0]['id']}/settings/http3")
-          print("HTTP/3 zone setting:", setting.get("value"))
-          print("Cloudflare reports setting editable:", setting.get("editable"))
+          path = f"zones/{zones[0]['id']}/settings/http3"
+          current = api(path)
+          print("HTTP/3 before:", current.get("value"))
+          if current.get("value") != "off":
+              api(path, {"value": "off"})
+          observed = api(path)
+          if observed.get("value") != "off":
+              raise SystemExit("Cloudflare did not confirm the change.")
+          print("HTTP/3 after:", observed.get("value"))
           PY
