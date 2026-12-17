@@ -12,11 +12,11 @@ on:
 permissions:
   contents: read
   id-token: write
-concurrency:
-  group: black-intellisense-media-queue
-  cancel-in-progress: false
 jobs:
   publish:
+    concurrency:
+      group: black-intellisense-media-publish
+      cancel-in-progress: false
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'publish')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -30,6 +30,9 @@ jobs:
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         run: python3 media-dashboard/produce.py publish
   render:
+    concurrency:
+      group: black-intellisense-media-render
+      cancel-in-progress: false
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'render')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -46,6 +49,9 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: python3 media-dashboard/produce.py render
   insights:
+    concurrency:
+      group: black-intellisense-media-insights
+      cancel-in-progress: false
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'insights')
     runs-on: ubuntu-latest
     timeout-minutes: 5
