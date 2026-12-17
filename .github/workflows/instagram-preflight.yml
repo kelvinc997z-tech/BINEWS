@@ -1,0 +1,106 @@
+name: Instagram preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/instagram-preflight.yml']
+permissions: {}
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+      INSTAGRAM_USERNAME: ${{ vars.INSTAGRAM_USERNAME }}
+    steps:
+      - name: Check Instagram account and publishing access
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          token = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()
+          expected = os.environ.get("INSTAGRAM_USERNAME", "").strip().lstrip("@").lower()
+          if not token:
+              raise SystemExit("Missing repository secret INSTAGRAM_ACCESS_TOKEN.")
+
+          def get(host, path, **params):
+              url = f"https://{host}/v23.0/{path}?{urlencode(params)}"
+              request = Request(url, headers={"Authorization": f"Bearer {token}"})
+              try:
+                  with urlopen(request, timeout=15) as response:
+                      return json.load(response), None
+              except HTTPError as error:
+                  try:
+                      code = json.load(error).get("error", {}).get("code")
+                  except (ValueError, AttributeError):
+                      code = None
+                  safe_code = code if isinstance(code, int) else "unknown"
+                  return None, f"HTTP {error.code}, Meta code {safe_code}"
+              except (URLError, TimeoutError, ValueError):
+                  return None, "network or response error"
+
+          host = "graph.instagram.com"
+          account, instagram_error = get(host, "me", fields="user_id,username")
+          if account and account.get("username"):
+              account_id = str(account.get("user_id") or account.get("id") or "")
+          else:
+              host = "graph.facebook.com"
+              permissions, facebook_error = get(host, "me/permissions")
+              if facebook_error:
+                  raise SystemExit(f"Token check failed. Instagram Login: {instagram_error}; Facebook Login: {facebook_error}.")
+              granted = {item.get("permission") for item in permissions.get("data", [])
+                         if item.get("status") == "granted"}
+              required = {"instagram_basic", "instagram_content_publish"}
+              if required - granted:
+                  raise SystemExit("Missing granted scopes: " + ", ".join(sorted(required - granted)))
+              accounts = {}
+              after = None
+              for _ in range(10):
+                  query = {"fields": "instagram_business_account{id,username}", "limit": 100}
+                  if after:
+                      query["after"] = after
+                  pages, error = get(host, "me/accounts", **query)
+                  if error:
+                      raise SystemExit(f"Facebook Page lookup failed: {error}.")
+                  for page in pages.get("data", []):
+                      profile = page.get("instagram_business_account") or {}
+                      if profile.get("id") and profile.get("username"):
+                          accounts[profile["id"]] = profile
+                  paging = pages.get("paging", {})
+                  after = paging.get("cursors", {}).get("after")
+                  if not paging.get("next") or not after:
+                      break
+              else:
+                  raise SystemExit("Account lookup exceeded its page limit.")
+              matches = [profile for profile in accounts.values()
+                         if not expected or profile["username"].lower() == expected]
+              if len(matches) != 1:
+                  raise SystemExit("Expected one eligible Instagram account. Check Page access or set INSTAGRAM_USERNAME.")
+              account = matches[0]
+              account_id = str(account["id"])
+
+          username = account["username"]
+          if not re.fullmatch(r"[A-Za-z0-9._]+", username) or not account_id.isdecimal():
+              raise SystemExit("Meta returned invalid account data.")
+          if expected and username.lower() != expected:
+              raise SystemExit("Authenticated Instagram account does not match INSTAGRAM_USERNAME.")
+          print(f"Authenticated Instagram account: @{username}")
+          quota, error = get(host, f"{account_id}/content_publishing_limit",
+                             fields="quota_usage,config")
+          if error:
+              raise SystemExit(f"Account authenticated, but publishing quota access failed: {error}.")
+          data = quota.get("data", [])
+          if not data or not isinstance(data[0].get("quota_usage"), int):
+              raise SystemExit("Meta did not return an account publishing quota.")
+          usage = data[0]["quota_usage"]
+          total = (data[0].get("config") or {}).get("quota_total")
+          if isinstance(total, int) and usage >= total:
+              raise SystemExit(f"Publishing quota is exhausted ({usage}/{total}).")
+          print(f"Publishing quota is readable. Used: {usage}. No media container created.")
+          PY
