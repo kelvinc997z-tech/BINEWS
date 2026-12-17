@@ -1,12 +1,20 @@
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #f5f5f3;
-  background: #0b0c0e;
+  font-family: Manrope, system-ui, sans-serif;
+  color: #f2f2f4;
+  background: #000;
   color-scheme: dark;
-  --muted: #b8bac1;
+  --muted: #b9bbc1;
   --line: rgba(224, 233, 255, .16);
   --surface: rgba(225, 234, 255, .075);
-  --accent: #dce7f6;
+  --accent: #f2f2f4;
+  --highlight: #38d9f5;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -14,9 +22,9 @@ body {
   margin: 0;
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse at 78% 0%, #303742 0, transparent 38rem),
-    radial-gradient(ellipse at 11% 64%, #20242e 0, transparent 35rem),
-    #0b0c0e;
+    radial-gradient(ellipse at 79% 0%, #193238 0, transparent 35rem),
+    radial-gradient(ellipse at 18% 68%, #18191c 0, transparent 33rem),
+    #000;
   background-attachment: fixed;
 }
 a { color: inherit; }
@@ -29,7 +37,7 @@ h2 { font-size: clamp(1.45rem, 2.3vw, 1.85rem); }
 small { color: var(--muted); font-size: .9rem; }
 .mark {
   display: grid; place-items: center; flex: none; width: 52px; height: 52px;
-  border-radius: 15px; color: #111318; background: linear-gradient(140deg, #fff, #cbd4e3);
+  border-radius: 15px; color: #000; background: #f2f2f4;
   box-shadow: 0 5px 22px #0005, inset 0 1px 1px #fff;
   font-size: 2rem; font-weight: 880; letter-spacing: -.09em; line-height: 1; text-decoration: none;
 }
@@ -49,7 +57,7 @@ nav a {
 nav a:hover, nav a[aria-current] {
   color: #fff; border-color: var(--line); background: rgba(224, 233, 255, .095);
 }
-nav a[aria-current] { box-shadow: inset 2px 0 0 #cbd9ee; }
+nav a[aria-current] { box-shadow: inset 2px 0 0 var(--highlight); }
 #logout {
   display: flex; justify-content: space-between; margin-top: auto; text-align: left; color: var(--muted);
   background: none; border: 0; border-top: 1px solid var(--line); padding: 16px 5px 0;
@@ -68,7 +76,7 @@ nav a[aria-current] { box-shadow: inset 2px 0 0 #cbd9ee; }
   white-space: nowrap; text-decoration: none; border: 1px solid var(--line); border-radius: 999px;
   padding: 10px 15px; background: var(--surface); color: var(--accent); font-size: .9rem;
 }
-.account:hover { background: #ffffff24; }
+.account:hover { border-color: var(--highlight); color: var(--highlight); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin: 23px 0; }
 .stats article, .panel, .login form, .login-brand {
   border: 1px solid var(--line); border-radius: 23px;
@@ -83,7 +91,7 @@ nav a[aria-current] { box-shadow: inset 2px 0 0 #cbd9ee; }
   display: block; font-size: clamp(2rem, 4vw, 3.3rem); line-height: 1;
   letter-spacing: -.075em; margin: 11px 0 9px; font-variant-numeric: tabular-nums;
 }
-.stats .state { font-size: clamp(1.5rem, 3vw, 2.65rem); }
+.stats .state { color: var(--highlight); font-size: clamp(1.5rem, 3vw, 2.65rem); }
 .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, 1fr); gap: 15px; }
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .section-head input { width: clamp(105px, 13vw, 160px); }
@@ -125,14 +133,14 @@ dialog a { display: inline-block; margin-top: 14px; text-underline-offset: 4px; 
 }
 .login-brand {
   padding: 38px; min-height: 430px; display: flex; flex-direction: column; justify-content: space-between;
-  background: radial-gradient(ellipse at 88% 8%, #8492ad49 0, transparent 55%), linear-gradient(145deg, #373d49ce, #171921b0);
+  background: radial-gradient(ellipse at 88% 8%, #38d9f537 0, transparent 52%), linear-gradient(145deg, #24262b, #141416);
 }
 .login-brand h1 { font-size: clamp(2.8rem, 6.2vw, 5.4rem); }
 .login form { display: grid; align-content: center; gap: 18px; padding: clamp(25px, 4vw, 45px); }
 form label, form input { display: block; width: 100%; }
 form input { margin-top: 7px; }
 form button {
-  display: flex; justify-content: space-between; background: var(--accent); color: #11151c;
+  display: flex; justify-content: space-between; background: var(--highlight); color: #061013;
   border: 0; border-radius: 11px; padding: 13px 15px; font-weight: 730;
 }
 form button:hover { background: #fff; }
