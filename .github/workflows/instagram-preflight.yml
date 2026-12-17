@@ -27,7 +27,7 @@ jobs:
           token = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()
           expected = os.environ.get("INSTAGRAM_USERNAME", "").strip().lstrip("@").lower()
           if not token:
-              raise SystemExit("Missing repository secret INSTAGRAM_ACCESS_TOKEN.")
+              raise SystemExit("Missing INSTAGRAM_ACCESS_TOKEN in this run. Set it as a BINEWS repository Actions secret, then start a new workflow run.")
 
           def get(host, path, **params):
               url = f"https://{host}/v23.0/{path}?{urlencode(params)}"
