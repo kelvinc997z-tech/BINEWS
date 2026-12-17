@@ -1,0 +1,34 @@
+{
+  "name": "black-intellisense-media",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-05-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "media.blackintellisense.cloud",
+      "custom_domain": true
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DRAFT_VAULT",
+        "class_name": "DraftVault"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "DraftVault"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111"><title>Media | Black IntelliSense.</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+<main id="login" class="login" hidden>
+  <div class="login-brand"><span class="mark">B.</span><h1>Black<br>IntelliSense.</h1></div>
+  <form id="login-form">
+    <h2>Masuk ke Media</h2>
+    <label>Username<input name="username" autocomplete="username" required></label>
+    <label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Masuk <span aria-hidden="true">↗</span></button>
+    <p id="login-error" role="alert"></p>
+  </form>
+</main>
+<div id="dashboard" hidden>
+  <aside>
+    <a class="mark" href="#ringkasan" aria-label="Black IntelliSense">B.</a>
+    <div class="site-name">Black IntelliSense.<small>Media</small></div>
+    <nav aria-label="Dashboard"><a href="#ringkasan" aria-current="page">Ringkasan</a><a href="#reel">Pustaka Reel</a><a href="#aktivitas">Aktivitas</a></nav>
+    <button type="button" id="logout">Keluar <span aria-hidden="true">↗</span></button>
+  </aside>
+  <main class="workspace">
+    <header><div><p class="kicker">Black IntelliSense.</p><h1>Ringkasan media</h1></div><a class="account" href="https://www.instagram.com/blackintellisense/" target="_blank" rel="noopener">@blackintellisense ↗</a></header>
+    <section class="stats" aria-label="Ringkasan pustaka">
+      <article><span>Reel dalam pustaka</span><strong id="draft-count">0</strong><small>Draf internal</small></article>
+      <article><span>Reel terbit dari pustaka</span><strong>0</strong><small>Belum ada publikasi</small></article>
+      <article><span>Instagram</span><strong class="state">Terverifikasi</strong><small>Preflight akun dan kuota berhasil</small></article>
+    </section>
+    <div class="grid">
+      <section id="reel" class="panel"><div class="section-head"><h2>Pustaka Reel</h2><label class="search-label"><span class="sr-only">Cari Reel</span><input id="search" type="search" placeholder="Cari Reel"></label></div><div id="reels"></div><p id="empty" hidden>Tidak ada Reel yang cocok.</p></section>
+      <section id="aktivitas" class="panel"><h2>Aktivitas</h2><ol id="activity"><li><strong>Preflight Instagram berhasil</strong><small>Akun @blackintellisense terverifikasi</small></li></ol></section>
+    </div>
+  </main>
+</div>
+<dialog id="player"><header><h2 id="player-title"></h2><button id="close-player" type="button" aria-label="Tutup pemutar">×</button></header><video controls playsinline preload="metadata"></video><a id="download">Unduh MP4 ↓</a></dialog>
+<noscript>Aktifkan JavaScript untuk membuka dashboard media.</noscript>
+</body></html>
