@@ -48,6 +48,14 @@ jobs:
 
           host = "graph.instagram.com"
           account, instagram_error = get(host, "me", fields="user_id,username")
+          if not account or not account.get("username"):
+              host = "graph.facebook.com"
+              account, error = get(host, "17841449180307853", fields="id,username")
+              if error:
+                  raise SystemExit(f"Direct Instagram account lookup failed: {error}. Check SUAT access to the Instagram asset.")
+              if not account or not account.get("username"):
+                  raise SystemExit("Meta did not return a username for the configured Instagram account.")
+
           if account and account.get("username"):
               account_id = str(account.get("user_id") or account.get("id") or "")
           else:
