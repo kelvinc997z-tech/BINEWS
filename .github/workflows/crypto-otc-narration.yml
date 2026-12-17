@@ -1,0 +1,80 @@
+name: Generate Liam narration for Crypto OTC
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/crypto-otc-narration.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  narration:
+    runs-on: ubuntu-latest
+    environment: BINEWS
+    timeout-minutes: 5
+    steps:
+      - name: Generate and encrypt narration
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          mkdir -p voice sealed
+          cat > public.pem <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoIRvRlNpV4Pa4CF3mvf6
+          lHAcfkMxSIq07gLyourUVYwL7DgNSMDPtdXfpxMUKsWoF37oNiWq95pkwtVx7xCY
+          fXYgaZpDvqOEH5FeWhCbrfNO80k6pkC7+XgkJue1hya/aQtdtT9I0JM7k3L69F/f
+          Um0HFOQQJAWzPjdXDGpFjyFEl8R0+In61d67Xsosb/Wf+gmjb7DMVw3PYUXIQlT9
+          RRNR3CUsj9VmVvetL0IJd1PFA3B4XugvlMF739wUpi4QGJXxo07zFxy4+kJ8mPBr
+          TcBBoXmYwsPCCK2AV1UxpWqeYTAAwPRL22N7qqE7ZizT1UBU+jIin5zwb/oaPSb/
+          +QIDAQAB
+          -----END PUBLIC KEY-----
+          PEM
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("ELEVENLABS_API_KEY is missing from environment BINEWS.")
+          lines = [
+              "Crypto OTC is trading directly with a desk, outside the public order book.",
+              "Ask for a quote. Specify what you’re trading and how much.",
+              "Agree on the price, fees, and settlement terms before trading.",
+              "OTC can reduce visible market impact, but counterparty risk remains.",
+              "Black IntelliSense.",
+          ]
+          for number, line in enumerate(lines):
+              request = Request(
+                  "https://api.elevenlabs.io/v1/text-to-speech/TX3LPaxmHKxFdv7VOQHJ?output_format=mp3_44100_128",
+                  data=json.dumps({"text": line, "model_id": "eleven_multilingual_v2"}).encode(),
+                  headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+              )
+              try:
+                  with urlopen(request, timeout=45) as response:
+                      if response.headers.get_content_type() != "audio/mpeg":
+                          raise SystemExit("ElevenLabs did not return MP3 audio.")
+                      Path(f"voice/take-{number}.mp3").write_bytes(response.read())
+              except HTTPError as error:
+                  try:
+                      detail = json.load(error).get("detail", {})
+                      status = detail.get("status", "") if isinstance(detail, dict) else ""
+                  except (ValueError, AttributeError):
+                      status = ""
+                  safe_status = status if isinstance(status, str) and status.replace("_", "").isalnum() else "unknown"
+                  raise SystemExit(f"ElevenLabs HTTP {error.code} ({safe_status}), take {number + 1}.")
+              except URLError:
+                  raise SystemExit("Could not reach ElevenLabs.")
+          PY
+          umask 077
+          openssl rand -hex 32 > passphrase.txt
+          tar -czf voice.tar.gz -C voice .
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in voice.tar.gz -out sealed/voice.enc -pass file:passphrase.txt
+          openssl pkeyutl -encrypt -pubin -inkey public.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in passphrase.txt -out sealed/passphrase.enc
+          rm -rf voice voice.tar.gz passphrase.txt
+      - name: Upload encrypted narration
+        uses: actions/upload-artifact@v4
+        with:
+          name: crypto-otc-liam-encrypted
+          path: sealed/
+          if-no-files-found: error
+          retention-days: 1
