@@ -60,7 +60,9 @@ jobs:
               required = {"instagram_basic", "instagram_content_publish"}
               if required - granted:
                   raise SystemExit("Missing granted scopes: " + ", ".join(sorted(required - granted)))
+              print(f"Facebook pages_show_list granted: {'pages_show_list' in granted}", flush=True)
               accounts = {}
+              visible_pages = 0
               after = None
               for _ in range(10):
                   query = {"fields": "instagram_business_account{id,username}", "limit": 100}
@@ -69,6 +71,7 @@ jobs:
                   pages, error = get(host, "me/accounts", **query)
                   if error:
                       raise SystemExit(f"Facebook Page lookup failed: {error}.")
+                  visible_pages += len(pages.get("data", []))
                   for page in pages.get("data", []):
                       profile = page.get("instagram_business_account") or {}
                       if profile.get("id") and profile.get("username"):
@@ -79,6 +82,7 @@ jobs:
                       break
               else:
                   raise SystemExit("Account lookup exceeded its page limit.")
+              print(f"Visible Facebook Pages: {visible_pages}; linked professional Instagram accounts: {len(accounts)}", flush=True)
               matches = [profile for profile in accounts.values()
                          if not expected or profile["username"].lower() == expected]
               if len(matches) != 1:
