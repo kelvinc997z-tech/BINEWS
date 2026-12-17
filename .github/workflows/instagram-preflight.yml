@@ -8,7 +8,7 @@ permissions: {}
 jobs:
   preflight:
     runs-on: ubuntu-latest
-    environment: INSTAGRAM_ACCESS_TOKEN
+    environment: BINEWS
     timeout-minutes: 3
     env:
       INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
@@ -28,7 +28,7 @@ jobs:
           token = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()
           expected = os.environ.get("INSTAGRAM_USERNAME", "").strip().lstrip("@").lower()
           if not token:
-              raise SystemExit("Missing INSTAGRAM_ACCESS_TOKEN in this run. Set it as an Actions secret in the BINEWS environment INSTAGRAM_ACCESS_TOKEN, then start a new workflow run.")
+              raise SystemExit("Missing INSTAGRAM_ACCESS_TOKEN in this run. Set it as an Actions secret in the BINEWS environment, then start a new workflow run.")
 
           def get(host, path, **params):
               url = f"https://{host}/v23.0/{path}?{urlencode(params)}"
