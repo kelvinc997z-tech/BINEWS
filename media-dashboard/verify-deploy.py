@@ -12,7 +12,9 @@ opener = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 def request(path, expected, data=None):
     payload = None if data is None else json.dumps(data).encode()
-    headers = {"Origin": origin, "Content-Type": "application/json"} if payload else {}
+    headers = {"User-Agent": "curl/8.14.1"}
+    if payload:
+        headers.update({"Origin": origin, "Content-Type": "application/json"})
     try:
         response = opener.open(Request(origin + path, data=payload, headers=headers), timeout=8)
     except HTTPError as error:
