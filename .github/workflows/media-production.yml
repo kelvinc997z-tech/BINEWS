@@ -1,0 +1,60 @@
+name: Media production queue
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Pekerjaan yang akan diperiksa
+        type: choice
+        options: [insights, render, publish]
+        default: insights
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: black-intellisense-media-queue
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'publish')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish one due, approved Reel
+        env:
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: python3 media-dashboard/produce.py publish
+  render:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'render')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Render one requested draft with Liam
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: python3 media-dashboard/produce.py render
+  insights:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'insights')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Refresh Instagram Insights when due
+        env:
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: python3 media-dashboard/produce.py insights

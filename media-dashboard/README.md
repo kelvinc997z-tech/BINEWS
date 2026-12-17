@@ -5,3 +5,11 @@ Cloudflare Worker pada `media.blackintellisense.cloud`. GitHub BINEWS menyimpan 
 Workflow memakai `CLOUDFLARE_API_TOKEN` dari environment BINEWS. `CLOUDFLARE_ACCOUNT_ID` opsional dan diverifikasi terhadap akun zona. Untuk mengganti login, isi kedua secret `MEDIA_ADMIN_PASSWORD` dan `MEDIA_SESSION_KEY`, lalu jalankan workflow deployment. Deploy berikutnya tanpa kedua secret mempertahankan secret Worker yang sudah ada.
 
 Endpoint unggah admin menerima `PUT /api/media/intro` dan `PUT /api/media/otc`. Kirim cookie sesi dashboard, Origin domain dashboard, serta body `video/mp4` sampai 1,800,000 byte. Deployment dan upload draf tidak membuat kiriman Instagram.
+
+## Kalender dan produksi Reel
+
+Gunakan kalender WIB untuk meninjau jadwal. Buat permintaan dari naskah atau pilih MP4 yang sudah berada di pustaka. Render 3D memakai Remotion dan narasi Liam. Setelah draf tersedia, tinjau dan setujui publikasi secara eksplisit. Mengubah jadwal yang sudah disetujui mengembalikannya ke tinjauan.
+
+GitHub Actions memeriksa antrean sekitar lima menit sekali. Waktu mulai bisa terlambat karena penjadwalan runner dan pemrosesan Instagram. Job yang sudah jatuh tempo diproses satu per satu. Jika hasil publikasi tidak pasti, job masuk pemeriksaan manual agar Reel tidak dikirim ganda. Token OIDC mengikat akses runner pada workflow produksi dari branch utama BINEWS. Tautan impor video ke Meta hanya aktif selama job publikasi yang disetujui.
+
+Insights mengambil snapshot terbaru maksimal sekali per jam. Tayangan menampilkan jumlah Reel terbaru yang tersedia, bukan tayangan harian. Data yang tidak dilaporkan Meta ditandai tidak tersedia.

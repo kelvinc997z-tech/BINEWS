@@ -1,22 +1,126 @@
 import {DurableObject} from 'cloudflare:workers';
 import {createWorker} from './application.mjs';
 
+const chunkSize = 512_000;
+
 export class DraftVault extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, data BLOB NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS production (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS insight_snapshots (day TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS chunks (id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(id,seq))");
   }
   list() {
     return this.sql.exec("SELECT id FROM drafts ORDER BY id").toArray().map(row => row.id);
   }
   read(id) {
-    return this.sql.exec("SELECT data FROM drafts WHERE id = ?", id).toArray()[0]?.data ?? null;
+    const original = this.sql.exec("SELECT data FROM drafts WHERE id = ?", id).toArray()[0]?.data;
+    if (original) return original;
+    const chunks = this.sql.exec("SELECT data FROM chunks WHERE id = ? ORDER BY seq", id).toArray();
+    if (!chunks.length) return null;
+    const data = new Uint8Array(chunks.reduce((total, row) => total + row.data.byteLength, 0));
+    let offset = 0;
+    for (const {data:chunk} of chunks) {
+      data.set(new Uint8Array(chunk), offset);
+      offset += chunk.byteLength;
+    }
+    return data.buffer;
   }
   save(id, data) {
     this.sql.exec("INSERT INTO drafts (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data", id, data);
   }
+  latestInsights() {
+    return this.insightsHistory(1)[0] ?? null;
+  }
+  insightsHistory(limit = 30) {
+    return this.sql.exec("SELECT value FROM insight_snapshots ORDER BY day DESC LIMIT ?",limit).toArray().map(row=>JSON.parse(row.value));
+  }
+  saveInsights(value) {
+    this.ctx.storage.transactionSync(() => {
+      const day = new Date(value.at + 7*3600000).toISOString().slice(0,10);
+      this.sql.exec("INSERT INTO insight_snapshots(day,value) VALUES (?,?) ON CONFLICT(day) DO UPDATE SET value=excluded.value",day,JSON.stringify(value));
+      this.sql.exec("DELETE FROM insight_snapshots WHERE day NOT IN (SELECT day FROM insight_snapshots ORDER BY day DESC LIMIT 30)");
+    });
+  }
+  get(id) {
+    return JSON.parse(this.sql.exec("SELECT value FROM production WHERE id = ?", id).toArray()[0]?.value ?? 'null');
+  }
+  jobs() {
+    return this.sql.exec("SELECT value FROM production ORDER BY rowid DESC LIMIT 100").toArray().map(row => JSON.parse(row.value));
+  }
+  write(job) {
+    this.sql.exec("INSERT INTO production (id,value) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value", job.id, JSON.stringify(job));
+  }
+  add(input) {
+    const job = {...input,id:crypto.randomUUID(), state:input.media ? 'review' : 'queued', created:Date.now()};
+    this.write(job);
+    return job;
+  }
+  decision(id, action, schedule) {
+    return this.ctx.storage.transactionSync(() => {
+      const job = this.get(id);
+      if (!job) return false;
+      if (action === 'approve' && job.state === 'review' && job.schedule > Date.now()) job.state = 'approved';
+      else if (action === 'cancel' && ['queued','review','approved'].includes(job.state)) job.state = 'canceled';
+      else if (action === 'retry' && job.state === 'render_failed') job.state = 'queued';
+      else if (action === 'reschedule' && Number.isFinite(schedule) && schedule > Date.now() &&
+               ['queued','review','approved','render_failed'].includes(job.state)) {
+        job.schedule = schedule;
+        if (job.state === 'approved') job.state = 'review';
+      }
+      else return false;
+      this.write(job);
+      return true;
+    });
+  }
+  claim(kind) {
+    return this.ctx.storage.transactionSync(() => {
+      const now = Date.now();
+      const candidates = this.sql.exec("SELECT value FROM production ORDER BY rowid").toArray().map(row => JSON.parse(row.value));
+      if (kind === 'publish') {
+        for (const job of candidates.filter(entry => entry.state === 'publishing' && entry.leaseUntil < now)) {
+          job.state = 'publish_review';
+          this.write(job);
+        }
+      }
+      const job = kind === 'render'
+        ? candidates.find(entry => entry.state === 'queued' || (entry.state === 'rendering' && entry.leaseUntil < now))
+        : candidates.filter(entry => entry.state === 'approved' && entry.schedule <= now).sort((a,b) => a.schedule-b.schedule)[0];
+      if (!job) return null;
+      job.state = kind === 'render' ? 'rendering' : 'publishing';
+      job.lease = crypto.randomUUID();
+      job.leaseUntil = now + (kind === 'render' ? 35 : 12) * 60_000;
+      this.write(job);
+      return job;
+    });
+  }
+  finishRender(id, lease, buffer) {
+    return this.ctx.storage.transactionSync(() => {
+      const job = this.get(id);
+      if (!job || job.lease !== lease || job.state !== 'rendering' || job.leaseUntil <= Date.now()) return false;
+      for (let offset=0;offset<buffer.byteLength;offset+=chunkSize) {
+        this.sql.exec("INSERT INTO chunks(id,seq,data) VALUES(?,?,?)", id, offset/chunkSize, buffer.slice(offset,offset+chunkSize));
+      }
+      job.media = id;
+      job.state = 'review';
+      this.write(job);
+      return true;
+    });
+  }
+  updateJob(id, lease, state, detail) {
+    return this.ctx.storage.transactionSync(() => {
+      const job = this.get(id);
+      if (!job || job.lease !== lease) return false;
+      if (job.state === 'rendering' && state === 'render_failed') job.state = state;
+      else if (job.state === 'publishing' && ['published','publish_review'].includes(state)) job.state = state;
+      else return false;
+      job.detail = detail;
+      this.write(job);
+      return true;
+    });
+  }
 }
 
-const worker = createWorker(env => env.DRAFT_VAULT.getByName('private-reels-v1'));
-export default worker;
+export default createWorker(env => env.DRAFT_VAULT.getByName('private-reels-v1'));

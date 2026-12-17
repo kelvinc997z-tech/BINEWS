@@ -3,6 +3,21 @@ const form = byId('login-form');
 const player = byId('player');
 const video = player.querySelector('video');
 let reels = [];
+const scheduleForm = byId('schedule-form');
+const scheduleMedia = byId('schedule-media');
+const scheduleStatus = byId('schedule-status');
+const formatDate = new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'});
+const labels = {
+  queued:'Menunggu render',rendering:'Sedang dirender',render_failed:'Render gagal',review:'Siap ditinjau',
+  approved:'Disetujui',publishing:'Sedang diproses Instagram',published:'Terbit',
+  publish_review:'Perlu pemeriksaan manual',canceled:'Dibatalkan',
+};
+function showPlayer(reel) {
+  byId('player-title').textContent = reel.title;
+  video.src = '/api/media/' + reel.id;
+  byId('download').href = video.src + '?download=1';
+  player.showModal();
+}
 
 async function api(path, options) {
   const response = await fetch('/api/' + path, options);
@@ -36,12 +51,7 @@ function showReels() {
     const play = element('button', 'Tonton');
     play.type = 'button';
     play.setAttribute('aria-label', 'Tonton ' + reel.title);
-    play.addEventListener('click', () => {
-      byId('player-title').textContent = reel.title;
-      video.src = '/api/media/' + reel.id;
-      byId('download').href = video.src + '?download=1';
-      player.showModal();
-    });
+    play.addEventListener('click', () => showPlayer(reel));
     row.append(icon, summary, play);
     return row;
   }));
@@ -61,6 +71,10 @@ async function showDashboard() {
   instagram.append(element('strong', 'Preflight Instagram berhasil'), element('small', 'Akun @blackintellisense terverifikasi'));
   byId('activity').replaceChildren(...activity, instagram);
   showReels();
+  while (scheduleMedia.options.length > 1) scheduleMedia.remove(1);
+  for (const reel of reels) scheduleMedia.add(new Option(reel.title,reel.id));
+  showSchedule().catch(error => {scheduleStatus.textContent = error.message;});
+  window.loadInstagramInsights?.();
 }
 
 form.addEventListener('submit', async event => {
@@ -94,3 +108,83 @@ function updateNavigation() {
 window.addEventListener('hashchange', updateNavigation);
 updateNavigation();
 showDashboard().catch(showLogin);
+
+function scheduleButton(label, onclick) {
+  const button = element('button',label,'plain-button');
+  button.type = 'button';
+  button.addEventListener('click',onclick);
+  return button;
+}
+
+async function decision(job, action, body) {
+  if (action === 'approve' &&
+      !window.confirm('Setujui publikasi “' + job.title + '” ke @blackintellisense pada ' + formatDate.format(job.schedule) + ' WIB?')) return;
+  try {
+    await api('schedule/' + job.id + '/' + action,{method:'POST',...(body ? {headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})});
+    scheduleStatus.textContent = action === 'approve' ? 'Reel masuk antrean publikasi.' : 'Antrean diperbarui.';
+    await showSchedule();
+  } catch (error) {
+    scheduleStatus.textContent = error.message;
+  }
+}
+
+async function showSchedule() {
+  const {jobs} = await api('schedule');
+  byId('published-count').textContent = jobs.filter(job=>job.state==='published').length;
+  window.renderProductionCalendar?.(jobs);
+  const list = byId('scheduled-jobs');
+  list.replaceChildren();
+  if (!jobs.length) list.append(element('p','Belum ada jadwal produksi.','empty-schedule'));
+  for (const job of jobs) {
+    const card = element('article','','scheduled-job');
+    card.id = 'job-' + job.id;
+    card.tabIndex = -1;
+    const header = element('div','','scheduled-heading');
+    header.append(element('strong',job.title),element('span',labels[job.state] ?? job.state,'job-state'));
+    card.append(header,element('small',formatDate.format(job.schedule)+' WIB'));
+    if (job.detail && ['render_failed','publish_review'].includes(job.state)) card.append(element('small',job.detail,'job-note'));
+    if (job.state === 'review' && job.schedule <= Date.now()) card.append(element('small','Jadwal terlewat. Ganti tanggal sebelum menyetujui publikasi.','job-note'));
+    const actions = element('div','','job-actions');
+    if (job.media && ['review','approved','published','publish_review'].includes(job.state)) {
+      actions.append(scheduleButton('Tonton draf',()=>showPlayer({title:job.title,id:job.media})));
+    }
+    if (job.state==='review' && job.schedule>Date.now()) actions.append(scheduleButton('Setujui publikasi',()=>decision(job,'approve')));
+    if (['queued','review','approved'].includes(job.state)) actions.append(scheduleButton('Batalkan',()=>decision(job,'cancel')));
+    if (job.state==='render_failed') actions.append(scheduleButton('Ulangi render',()=>decision(job,'retry')));
+    if (['queued','review','approved','render_failed'].includes(job.state)) {
+      actions.append(scheduleButton('Ubah jadwal',()=>{
+        const editor=element('div','','job-actions');
+        const field=document.createElement('input');
+        field.type='datetime-local';
+        field.value=new Date(job.schedule+7*3600000).toISOString().slice(0,16);
+        field.setAttribute('aria-label','Jadwal baru (WIB)');
+        editor.append(field,scheduleButton('Simpan jadwal',()=>decision(job,'reschedule',{schedule:field.value})));
+        actions.replaceWith(editor);
+        field.focus();
+      }));
+    }
+    card.append(actions);
+    list.append(card);
+  }
+}
+
+scheduleMedia.addEventListener('change', () => {
+  const useDraft = Boolean(scheduleMedia.value);
+  byId('script-field').hidden=useDraft;
+  scheduleForm.elements.script.required=!useDraft;
+  byId('submit-schedule').textContent=useDraft?'Simpan untuk tinjauan':'Minta render';
+});
+byId('refresh-schedule').addEventListener('click',()=>showSchedule().catch(error=>{scheduleStatus.textContent=error.message;}));
+scheduleForm.addEventListener('submit', async event=>{
+  event.preventDefault();
+  const button=byId('submit-schedule');
+  button.disabled=true;
+  try {
+    await api('schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(scheduleForm)))});
+    scheduleStatus.textContent=scheduleMedia.value?'Jadwal disimpan. Tinjau sebelum menyetujui publikasi.':'Permintaan render masuk antrean.';
+    scheduleForm.reset();
+    scheduleMedia.dispatchEvent(new Event('change'));
+    await showSchedule();
+  } catch (error) {scheduleStatus.textContent=error.message;}
+  finally {button.disabled=false;}
+});

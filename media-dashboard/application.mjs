@@ -1,3 +1,5 @@
+import {allowedRunner, jobInput, scheduleTime} from './production.mjs';
+
 const encoder = new TextEncoder();
 const cookieName = 'bi_session';
 const library = [
@@ -52,6 +54,69 @@ export const createWorker = getVault => {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.ADMIN_PASSWORD || !env.SESSION_KEY || env.SESSION_KEY.length < 32) return json({error:'Login belum dikonfigurasi.'},503);
+    const vault = getVault(env);
+    const automatic = url.pathname.startsWith('/api/production/');
+    if (automatic) {
+      if (!await allowedRunner(request)) return json({error:'Runner tidak diizinkan.'},401);
+      if (url.pathname === '/api/production/insights' && request.method === 'POST') {
+        const data = await request.json().catch(()=>null);
+        if (!data) return json({error:'Permintaan tidak valid.'},400);
+        const snapshot = await vault.latestInsights();
+        if (data.action === 'check') return json({refresh:!snapshot || Date.now()-snapshot.at>=3600000});
+        if (data.action !== 'save' || typeof data.username !== 'string' || data.username.toLowerCase() !== 'blackintellisense' ||
+            !Array.isArray(data.posts) || data.posts.length > 12) return json({error:'Snapshot Instagram tidak valid.'},400);
+        const count = value => Number.isSafeInteger(value) && value>=0 ? value : null;
+        const safeUrl = (value, domains) => {
+          try {
+            const parsed = new URL(value);
+            return parsed.protocol==='https:' && domains.some(domain=>parsed.hostname===domain||parsed.hostname.endsWith('.'+domain)) ? parsed.href : null;
+          } catch { return null; }
+        };
+        const posts = data.posts.filter(post=>post && typeof post.id==='string' && /^\d+$/.test(post.id)).map(post=>({
+          id:post.id, title:String(post.title ?? '').slice(0,110), published:Number(post.published)||0,
+          views:count(post.views), permalink:safeUrl(post.permalink,['instagram.com']),
+          thumbnail:safeUrl(post.thumbnail,['cdninstagram.com','fbcdn.net']),
+        }));
+        await vault.saveInsights({at:Date.now(),followers:count(data.followers),posts});
+        return json({ok:true});
+      }
+      if (url.pathname === '/api/production/claim'  && request.method === 'POST') {
+        const kind = url.searchParams.get('kind');
+        if (!['render','publish'].includes(kind)) return json({error:'Jenis pekerjaan tidak valid.'},400);
+        const job = await vault.claim(kind);
+        if (job && kind === 'publish') {
+          const ticket = await sign('publish:'+job.id+':'+job.lease, env.SESSION_KEY);
+          job.videoUrl = url.origin + '/api/instagram-media/' + job.id + '?ticket=' + ticket;
+        }
+        return json({job});
+      }
+      const match = /^\/api\/production\/([a-f0-9-]{36})$/.exec(url.pathname);
+      if (match && request.method === 'PUT') {
+        const size = Number(request.headers.get('Content-Length'));
+        if (!Number.isSafeInteger(size) || size < 12 || size > 18_000_000 ||
+            request.headers.get('Content-Type') !== 'video/mp4') return json({error:'MP4 tidak valid atau terlalu besar.'},400);
+        const buffer = await request.arrayBuffer();
+        if (buffer.byteLength !== size || new TextDecoder().decode(buffer.slice(4,8)) !== 'ftyp') return json({error:'Format MP4 tidak valid.'},400);
+        const saved = await vault.finishRender(match[1],request.headers.get('X-Job-Lease'),buffer);
+        return json({ok:saved},saved?200:409);
+      }
+      if (match && request.method === 'POST') {
+        const value = await request.json().catch(() => null);
+        if (!value || typeof value.detail !== 'string' || value.detail.length > 300) return json({error:'Status tidak valid.'},400);
+        const saved = await vault.updateJob(match[1],request.headers.get('X-Job-Lease'),value.state,value.detail);
+        return json({ok:saved},saved?200:409);
+      }
+      return json({error:'Pekerjaan tidak ditemukan.'},404);
+    }
+    const delivery = /^\/api\/instagram-media\/([a-f0-9-]{36})$/.exec(url.pathname);
+    if (delivery && ['GET','HEAD'].includes(request.method)) {
+      const job = await vault.get(delivery[1]);
+      const ticket = url.searchParams.get('ticket') ?? '';
+      if (!job || job.state !== 'publishing' || job.leaseUntil < Date.now() || !/^[a-f0-9]{64}$/.test(ticket) ||
+          !same(ticket,await sign('publish:'+job.id+':'+job.lease,env.SESSION_KEY))) return json({error:'Akses media tidak berlaku.'},404);
+      const buffer = await vault.read(job.media);
+      return buffer ? video(request,{id:job.id},buffer,false) : json({error:'Draf tidak tersedia.'},404);
+    }
     if (['POST','PUT'].includes(request.method) && request.headers.get('Origin') !== url.origin) return json({error:'Permintaan tidak valid.'},403);
     if (url.pathname === '/api/login' && request.method === 'POST') {
       if (Number(request.headers.get('Content-Length') || 0)>4096) return json({error:'Permintaan terlalu besar.'},413);
@@ -68,10 +133,40 @@ export const createWorker = getVault => {
     }
     if (url.pathname==='/api/logout' && request.method==='POST') return json({ok:true},200,{'Set-Cookie':cookie('',0,url.protocol==='https:')});
     if (!await signedIn(request,env)) return json({error:'Silakan masuk.'},401);
-    const vault = getVault(env);
+    if (url.pathname === '/api/insights' && request.method === 'GET') {
+      return json({history:await vault.insightsHistory()});
+    }
+    if (url.pathname === '/api/schedule' && request.method === 'GET') {
+      const jobs = (await vault.jobs()).map(({lease,leaseUntil,...job}) => job);
+      return json({jobs});
+    }
+    if (url.pathname === '/api/schedule' && request.method === 'POST') {
+      const raw = await request.text();
+      let value;
+      try { value = JSON.parse(raw); } catch { return json({error:'Permintaan tidak valid.'},400); }
+      const input = raw.length <= 8000 && jobInput(value,await vault.list());
+      if (!input) return json({error:'Periksa judul, naskah, dan tanggal publikasi WIB.'},400);
+      return json({job:await vault.add(input)},201);
+    }
+    const decision = /^\/api\/schedule\/([a-f0-9-]{36})\/(approve|cancel|retry|reschedule)$/.exec(url.pathname);
+    if (decision && request.method === 'POST') {
+      let timestamp = null;
+      if (decision[2] === 'reschedule') {
+        const input = await request.json().catch(() => null);
+        timestamp = scheduleTime(input?.schedule);
+        if (timestamp === null) return json({error:'Masukkan jadwal WIB yang masih akan datang.'},400);
+      }
+      const changed = await vault.decision(decision[1],decision[2],timestamp);
+      return changed ? json({ok:true}) : json({error:'Status atau jadwal sudah berubah. Muat ulang antrean.'},409);
+    }
     if (url.pathname==='/api/library' && request.method==='GET') {
       const available = new Set(await vault.list());
       return json({reels: library.filter(item => available.has(item.id))});
+    }
+    const generated = /^\/api\/media\/([a-f0-9-]{36})$/.exec(url.pathname);
+    if (generated && ['GET','HEAD'].includes(request.method)) {
+      const buffer = await vault.read(generated[1]);
+      return buffer ? video(request,{id:generated[1]},buffer,url.searchParams.has('download')) : json({error:'Draf belum tersedia.'},404);
     }
     const item = library.find(entry=>url.pathname==='/api/media/'+entry.id);
     if (item && request.method === 'PUT') {

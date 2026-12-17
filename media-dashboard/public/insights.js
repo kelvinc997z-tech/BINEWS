@@ -1,0 +1,132 @@
+(() => {
+  const number = new Intl.NumberFormat('id-ID');
+  const dayLabel = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'});
+  const time = new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jakarta'});
+  const weekdays = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+  const wib = stamp => new Date(stamp+7*3600000);
+  const monthLabel = new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric',timeZone:'UTC'});
+  const thisMonth = () => {
+    const now=wib(Date.now());
+    return new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1));
+  };
+  let month=thisMonth();
+  let jobs=[];
+  let history=[];
+  const views = entry => entry.posts.some(post=>post.views===null) ? null : entry.posts.reduce((sum,post)=>sum+post.views,0);
+
+  function postList(id, posts, empty) {
+    const list=byId(id);
+    if (!posts.length) {list.replaceChildren(element('li',empty));return;}
+    list.replaceChildren(...posts.map(post=>{
+      const row=element('li','','insight-post');
+      if (post.thumbnail) {
+        const image=element('img');
+        image.src=post.thumbnail; image.alt=''; image.loading='lazy';
+        row.append(image);
+      }
+      const info=element('div');
+      const title=element(post.permalink?'a':'strong',post.title||'Instagram Reel');
+      if (post.permalink) {title.href=post.permalink;title.target='_blank';title.rel='noopener noreferrer';}
+      info.append(title,element('small',post.views===null?'Tayangan belum tersedia':number.format(post.views)+' tayangan'));
+      row.append(info);
+      if (post.published) row.append(element('time',dayLabel.format(post.published)));
+      return row;
+    }));
+  }
+  function growth() {
+    const metric=byId('growth-metric').value;
+    const chart=byId('growth-chart');
+    const points=history.slice().reverse().map(entry=>({at:entry.at,value:metric==='views'?views(entry):entry.followers})).filter(point=>point.value!==null);
+    if (!points.length) {chart.replaceChildren(element('p','Snapshot metrik belum tersedia.','empty-schedule'));return;}
+    const maximum=Math.max(1,...points.map(point=>point.value));
+    chart.replaceChildren(...points.map(point=>{
+      const bar=element('div','','growth-point');
+      bar.style.setProperty('--height',Math.max(3,Math.round(point.value/maximum*100))+'%');
+      bar.tabIndex=0;
+      const label=dayLabel.format(point.at)+': '+number.format(point.value);
+      bar.setAttribute('aria-label',label);
+      bar.append(element('span',label,'growth-label'));
+      return bar;
+    }));
+  }
+  function heatmap(posts) {
+    const panel=byId('posting-heatmap');
+    const samples=posts.filter(post=>post.views!==null&&post.published);
+    if (!samples.length) {panel.replaceChildren(element('p','Belum ada Reel dengan data tayangan.','empty-schedule'));return;}
+    const cells=Array.from({length:56},()=>[]);
+    for (const post of samples) {
+      const date=wib(post.published);
+      cells[((date.getUTCDay()+6)%7)*8+Math.floor(date.getUTCHours()/3)].push(post.views);
+    }
+    const averages=cells.map(values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null);
+    const maximum=Math.max(1,...averages.filter(value=>value!==null));
+    const grid=element('div','','heat-grid');
+    grid.append(element('span'));
+    for(let hour=0;hour<24;hour+=3) grid.append(element('small',String(hour).padStart(2,'0')));
+    weekdays.forEach((day,index)=>{
+      grid.append(element('small',day));
+      for(let slot=0;slot<8;slot++){
+        const value=averages[index*8+slot];
+        const square=element('span','','heat-cell');
+        if(value!==null) square.style.setProperty('--heat',String(.25+.65*value/maximum));
+        square.title=day+' '+String(slot*3).padStart(2,'0')+':00 WIB · '+(value===null?'Tidak ada sampel':number.format(Math.round(value))+' tayangan rata-rata');
+        square.setAttribute('aria-label',square.title);
+        grid.append(square);
+      }
+    });
+    panel.replaceChildren(grid);
+  }
+  window.loadInstagramInsights=async ()=>{
+    try {
+      history=(await api('insights')).history;
+      const latest=history[0];
+      byId('instagram-status').textContent=latest?'Snapshot '+dayLabel.format(latest.at):'Menunggu snapshot';
+      byId('followers').textContent=latest?.followers!=null?number.format(latest.followers):'—';
+      const total=latest?views(latest):null;
+      byId('views').textContent=total!==null?number.format(total):'—';
+      const posts=latest?.posts??[];
+      postList('recent-posts',posts.slice(0,3),'Belum ada Reel terbit yang terbaca.');
+      postList('top-posts',posts.filter(post=>post.views!==null).sort((a,b)=>b.views-a.views).slice(0,3),'Metrik tayangan belum tersedia.');
+      growth();
+      heatmap(posts);
+    } catch { byId('instagram-status').textContent='Data gagal dimuat'; }
+  };
+  function calendar() {
+    const grid=byId('calendar-grid');
+    byId('calendar-title').textContent=monthLabel.format(month)+' · WIB';
+    grid.replaceChildren(...weekdays.map(day=>element('strong',day,'calendar-day-name')));
+    const first=new Date(month);
+    first.setUTCDate(1-(first.getUTCDay()+6)%7);
+    const today=wib(Date.now()).toISOString().slice(0,10);
+    for(let index=0;index<42;index++){
+      const day=new Date(first.getTime()+index*86400000);
+      const key=day.toISOString().slice(0,10);
+      const box=element('div','','calendar-day');
+      if(day.getUTCMonth()!==month.getUTCMonth()) box.classList.add('outside-month');
+      if(key===today) box.classList.add('calendar-today');
+      box.append(element('span',String(day.getUTCDate()),'date-number'));
+      const entries=jobs.filter(job=>job.state!=='canceled'&&wib(job.schedule).toISOString().slice(0,10)===key).sort((a,b)=>a.schedule-b.schedule);
+      for(const job of entries){
+        const chip=element('button',time.format(job.schedule)+' '+job.title,'calendar-job');
+        chip.type='button'; chip.dataset.state=job.state;
+        chip.title=(labels[job.state]||job.state)+' · '+job.title;
+        chip.setAttribute('aria-label',time.format(job.schedule)+' WIB · '+chip.title);
+        chip.addEventListener('click',()=>byId('job-'+job.id)?.focus());
+        box.append(chip);
+      }
+      grid.append(box);
+    }
+    const now=Date.now();
+    const upcoming=jobs.filter(job=>job.schedule>=now&&job.schedule<now+7*86400000&&job.state!=='canceled');
+    const approved=upcoming.filter(job=>job.state==='approved'||job.state==='publishing').length;
+    byId('week-queue').replaceChildren(element('strong',number.format(approved),'week-count'),
+      element('small','Disetujui untuk tayang · '+number.format(upcoming.length-approved)+' dalam produksi atau tinjauan'));
+  }
+  window.renderProductionCalendar=value=>{jobs=value;calendar();};
+  byId('calendar-prev').addEventListener('click',()=>{month.setUTCMonth(month.getUTCMonth()-1);calendar();});
+  byId('calendar-next').addEventListener('click',()=>{month.setUTCMonth(month.getUTCMonth()+1);calendar();});
+  byId('calendar-today').addEventListener('click',()=>{month=thisMonth();calendar();});
+  byId('growth-metric').addEventListener('change',growth);
+  byId('refresh-insights').addEventListener('click',window.loadInstagramInsights);
+  calendar();
+})();

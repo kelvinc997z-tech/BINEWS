@@ -1,0 +1,27 @@
+{
+  "name": "drack-explainer-template",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DRACK News explainer template: reference-matched vertical explainer (Reels 1080x1920, 30 fps), Remotion + three.js",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render DrackExplainer",
+    "gallery": "remotion render ModelGallery out/model_gallery.mp4",
+    "cover": "node tools/cover.js",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.4.0",
+    "@remotion/cli": "4.0.548",
+    "@remotion/three": "4.0.548",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.548",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "@types/three": "0.180.0",
+    "typescript": "5.9.3"
+  }
+}

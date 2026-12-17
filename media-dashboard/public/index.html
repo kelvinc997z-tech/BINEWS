@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000"><title>Media | Black IntelliSense.</title>
-<link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+<link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/insights.js" defer></script>
 </head>
 <body>
 <main id="login" class="login" hidden>
@@ -20,20 +20,48 @@
   <aside>
     <a class="mark" href="#ringkasan" aria-label="Black IntelliSense">B.</a>
     <div class="site-name">Black IntelliSense.<small>Media</small></div>
-    <nav aria-label="Dashboard"><a href="#ringkasan" aria-current="page">Ringkasan</a><a href="#reel">Pustaka Reel</a><a href="#aktivitas">Aktivitas</a></nav>
+    <nav aria-label="Dashboard"><a href="#ringkasan" aria-current="page">Ringkasan</a><a href="#reel">Pustaka Reel</a><a href="#jadwal">Jadwal</a><a href="#aktivitas">Aktivitas</a></nav>
     <button type="button" id="logout">Keluar <span aria-hidden="true">↗</span></button>
   </aside>
   <main class="workspace">
     <header><div><p class="kicker">Black IntelliSense.</p><h1>Ringkasan media</h1></div><a class="account" href="https://www.instagram.com/blackintellisense/" target="_blank" rel="noopener">@blackintellisense ↗</a></header>
+    <section class="metrics-grid" aria-label="Performa Instagram">
+      <article class="panel"><div class="section-head"><div><h2>Instagram</h2><small>@blackintellisense</small></div><small id="instagram-status">Memuat</small></div>
+        <div class="instagram-numbers"><div><small>Pengikut</small><strong id="followers">—</strong></div><div><small>Tayangan Reel terbaru</small><strong id="views">—</strong></div></div>
+      </article>
+      <article class="panel"><div class="section-head"><h2>Aktivitas terbaru</h2><button id="refresh-insights" class="plain-button" type="button">Muat ulang</button></div><ol id="recent-posts"></ol></article>
+      <article class="panel"><div class="section-head"><h2>Pertumbuhan</h2><select id="growth-metric" aria-label="Metrik pertumbuhan"><option value="followers">Pengikut</option><option value="views">Tayangan</option></select></div><small>Snapshot harian, hingga 30 hari</small><div id="growth-chart" class="growth-chart"></div></article>
+      <article class="panel"><h2>Reel terbaik</h2><small>Berdasarkan tayangan</small><ol id="top-posts"></ol></article>
+      <article class="panel"><h2>Waktu tayang</h2><small>Rata-rata tayangan Reel menurut hari dan jam WIB</small><div id="posting-heatmap"></div></article>
+      <article class="panel"><h2>Antrean 7 hari</h2><div id="week-queue"></div></article>
+    </section>
     <section class="stats" aria-label="Ringkasan pustaka">
       <article><span>Reel dalam pustaka</span><strong id="draft-count">0</strong><small>Draf internal</small></article>
-      <article><span>Reel terbit dari pustaka</span><strong>0</strong><small>Belum ada publikasi</small></article>
+      <article><span>Reel terbit dari pustaka</span><strong id="published-count">0</strong><small>Dari antrean dashboard</small></article>
       <article><span>Instagram</span><strong class="state">Terverifikasi</strong><small>Preflight akun dan kuota berhasil</small></article>
     </section>
     <div class="grid">
       <section id="reel" class="panel"><div class="section-head"><h2>Pustaka Reel</h2><label class="search-label"><span class="sr-only">Cari Reel</span><input id="search" type="search" placeholder="Cari Reel"></label></div><div id="reels"></div><p id="empty" hidden>Tidak ada Reel yang cocok.</p></section>
       <section id="aktivitas" class="panel"><h2>Aktivitas</h2><ol id="activity"><li><strong>Preflight Instagram berhasil</strong><small>Akun @blackintellisense terverifikasi</small></li></ol></section>
     </div>
+    <section id="jadwal" class="schedule panel">
+      <div class="section-head"><h2>Produksi dan jadwal</h2><button class="plain-button" type="button" id="refresh-schedule">Muat ulang</button></div>
+      <div class="calendar">
+        <header><h3 id="calendar-title"></h3><div class="job-actions"><button type="button" class="plain-button" id="calendar-prev" aria-label="Bulan sebelumnya">‹</button><button type="button" class="plain-button" id="calendar-today">Bulan ini</button><button type="button" class="plain-button" id="calendar-next" aria-label="Bulan berikutnya">›</button></div></header>
+        <div id="calendar-grid" class="calendar-grid" aria-label="Kalender jadwal WIB"></div>
+      </div>
+      <div class="schedule-grid">
+        <form id="schedule-form">
+          <label>Judul<input name="title" maxlength="100" required></label>
+          <label>Sumber video<select name="media" id="schedule-media"><option value="">Render dari naskah</option></select></label>
+          <label id="script-field">Naskah<textarea name="script" rows="5" maxlength="1400" placeholder="Tulis naskah yang akan dibacakan Liam" required></textarea></label>
+          <label>Caption Instagram<textarea name="caption" rows="3" maxlength="2000"></textarea></label>
+          <label>Jadwal publikasi (WIB)<input name="schedule" type="datetime-local" required></label>
+          <button id="submit-schedule" type="submit">Minta render</button>
+        </form>
+        <div><p id="schedule-status" role="status"></p><div id="scheduled-jobs"></div></div>
+      </div>
+    </section>
   </main>
 </div>
 <dialog id="player"><header><h2 id="player-title"></h2><button id="close-player" type="button" aria-label="Tutup pemutar">×</button></header><video controls playsinline preload="metadata"></video><a id="download">Unduh MP4 ↓</a></dialog>
