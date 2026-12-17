@@ -239,3 +239,13 @@ textarea:focus-visible, select:focus-visible { outline: 2px solid #eef4ff; outli
   .calendar-job {padding-left:3px;font-size:.59rem;}
   .calendar-grid {gap:2px;}
 }
+
+@media (max-width: 565px) {
+  aside { row-gap:8px; }
+  aside nav { order:3; width:100%; gap:4px; }
+  #logout { order:2; }
+  .calendar > header { gap:7px; }
+  .calendar h3 { font-size:.91rem; }
+  .calendar header .job-actions { flex-wrap:nowrap; gap:4px; }
+  .calendar header .plain-button { padding:6px 7px; font-size:.81rem; white-space:nowrap; }
+}
