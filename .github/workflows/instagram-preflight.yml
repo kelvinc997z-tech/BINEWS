@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 3
     env:
       INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-      INSTAGRAM_USERNAME: ${{ vars.INSTAGRAM_USERNAME }}
+      INSTAGRAM_USERNAME: ${{ vars.INSTAGRAM_USERNAME || 'blackintellisense' }}
     steps:
       - name: Check Instagram account and publishing access
         shell: bash
@@ -82,7 +82,7 @@ jobs:
               matches = [profile for profile in accounts.values()
                          if not expected or profile["username"].lower() == expected]
               if len(matches) != 1:
-                  raise SystemExit("Expected one eligible Instagram account. Check Page access or set INSTAGRAM_USERNAME.")
+                  raise SystemExit(f"Found {len(accounts)} linked Instagram accounts and {len(matches)} matching the selected username. Check the Facebook Page connection and token access.")
               account = matches[0]
               account_id = str(account["id"])
 
