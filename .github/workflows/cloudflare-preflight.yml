@@ -1,0 +1,69 @@
+name: Cloudflare media preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cloudflare-preflight.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: BINEWS
+    timeout-minutes: 3
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check token, Worker and zone access
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+          if not token:
+              raise SystemExit("CLOUDFLARE_API_TOKEN is not available in this BINEWS job.")
+
+          def get(path):
+              request = Request("https://api.cloudflare.com/client/v4/" + path,
+                                headers={"Authorization": "Bearer " + token})
+              try:
+                  with urlopen(request, timeout=15) as response:
+                      return json.load(response).get("result"), None
+              except HTTPError as error:
+                  return None, f"HTTP {error.code}"
+              except (URLError, TimeoutError, ValueError):
+                  return None, "connection or response error"
+
+          account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+          if account and not re.fullmatch(r"[a-fA-F0-9]{32}", account):
+              raise SystemExit("CLOUDFLARE_ACCOUNT_ID is not a valid hexadecimal account ID.")
+          zones, zone_error = get("zones?name=blackintellisense.cloud")
+          if zones:
+              zone = zones[0]
+              zone_account = zone.get("account", {}).get("id", "")
+              if account and zone_account and account.lower() != zone_account.lower():
+                  raise SystemExit("Configured account does not own the target zone.")
+              account = account or zone_account
+              print("Target zone status:", zone.get("status"))
+          else:
+              print("Target zone not visible:", zone_error or "no matching zone")
+          verified, verify_error = get("user/tokens/verify")
+          if not verified and account:
+              verified, verify_error = get(f"accounts/{account}/tokens/verify")
+          if verified:
+              print("Cloudflare token status:", verified.get("status"))
+          if not account:
+              raise SystemExit("Set CLOUDFLARE_ACCOUNT_ID in BINEWS, or grant Zone Read for the target zone.")
+          scripts, error = get(f"accounts/{account}/workers/scripts")
+          if error:
+              raise SystemExit(f"Worker listing failed: {error}. Check token access to the selected account.")
+          exists = any(item.get("id") == "black-intellisense-media" for item in (scripts or []))
+          print("Worker API readable; dashboard Worker exists:", exists)
+          if not zones:
+              raise SystemExit("Zone access remains unverified. Check Zone Read on blackintellisense.cloud.")
+          if zone.get("status") != "active":
+              raise SystemExit("Target zone is not active yet.")
+          print("Read-only checks passed.")
+          PY
