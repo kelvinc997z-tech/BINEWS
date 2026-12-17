@@ -12,9 +12,9 @@ if not token:
     raise SystemExit("CLOUDFLARE_API_TOKEN is missing from environment BINEWS.")
 
 
-def api(path):
+def api(path, method="GET"):
     request = Request("https://api.cloudflare.com/client/v4/" + path,
-                      headers={"Authorization": "Bearer " + token})
+                      headers={"Authorization": "Bearer " + token}, method=method)
     try:
         with urlopen(request, timeout=15) as response:
             return json.load(response)["result"]
@@ -34,6 +34,30 @@ if not re.fullmatch(r"[0-9a-fA-F]{32}", account) or (configured and configured.l
 
 scripts = api(f"accounts/{account}/workers/scripts")
 existing = any(item["id"] == "black-intellisense-media" for item in scripts)
+if existing:
+    hostname = "media.blackintellisense.cloud"
+    zone_id = zones[0]["id"]
+    records = api(f"zones/{zone_id}/dns_records?name.exact={hostname}&per_page=100")
+    candidates = [record for record in records
+                  if record.get("name") == hostname and record.get("type") in {"A", "AAAA", "CNAME"}
+                  and record.get("meta", {}).get("managed_by_apps") is not True]
+
+    def is_vercel(record):
+        content = record["content"].lower().rstrip(".")
+        if record["type"] == "CNAME":
+            return content.endswith((".vercel-dns.com", ".vercel-dns-017.com", ".vercel.app"))
+        return record["type"] == "A" and (content == "76.76.21.21" or
+               bool(re.fullmatch(r"216\.150\.(?:1|16)\.\d{1,3}", content)))
+
+    legacy = [record for record in candidates if is_vercel(record)]
+    if legacy:
+        unrecognized = [record for record in candidates if not is_vercel(record)]
+        if unrecognized:
+            raise SystemExit("The hostname also has non-Vercel DNS records; no legacy records were removed.")
+        for record in legacy:
+            print(f"Replacing old Vercel DNS record for {hostname}: {record['type']} {record['content']}", flush=True)
+            api(f"zones/{zone_id}/dns_records/{record['id']}", method="DELETE")
+
 password = os.environ.get("MEDIA_ADMIN_PASSWORD", "")
 session = os.environ.get("MEDIA_SESSION_KEY", "")
 if bool(password) != bool(session):
