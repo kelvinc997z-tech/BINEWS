@@ -98,6 +98,12 @@
     const first=new Date(month);
     first.setUTCDate(1-(first.getUTCDay()+6)%7);
     const today=wib(Date.now()).toISOString().slice(0,10);
+    const dailyJobs=new Map();
+    for (const job of jobs.filter(job=>job.state!=='canceled').sort((a,b)=>a.schedule-b.schedule)) {
+      const key=wib(job.schedule).toISOString().slice(0,10);
+      if (!dailyJobs.has(key)) dailyJobs.set(key,[]);
+      dailyJobs.get(key).push(job);
+    }
     for(let index=0;index<42;index++){
       const day=new Date(first.getTime()+index*86400000);
       const key=day.toISOString().slice(0,10);
@@ -105,7 +111,7 @@
       if(day.getUTCMonth()!==month.getUTCMonth()) box.classList.add('outside-month');
       if(key===today) box.classList.add('calendar-today');
       box.append(element('span',String(day.getUTCDate()),'date-number'));
-      const entries=jobs.filter(job=>job.state!=='canceled'&&wib(job.schedule).toISOString().slice(0,10)===key).sort((a,b)=>a.schedule-b.schedule);
+      const entries=dailyJobs.get(key) ?? [];
       for(const job of entries){
         const chip=element('button',time.format(job.schedule)+' '+job.title,'calendar-job');
         chip.type='button'; chip.dataset.state=job.state;

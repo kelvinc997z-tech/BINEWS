@@ -3,6 +3,9 @@ const form = byId('login-form');
 const player = byId('player');
 const video = player.querySelector('video');
 let reels = [];
+let scheduleSignature;
+let scheduleRequest = 0;
+let queueTimer;
 const scheduleForm = byId('schedule-form');
 const scheduleMedia = byId('schedule-media');
 const scheduleStatus = byId('schedule-status');
@@ -22,7 +25,7 @@ function showPlayer(reel) {
 async function api(path, options) {
   const response = await fetch('/api/' + path, options);
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'Terjadi kesalahan.');
+  if (!response.ok) throw Object.assign(new Error(body.error || 'Terjadi kesalahan.'),{status:response.status});
   return body;
 }
 
@@ -34,6 +37,9 @@ function element(tag, text, className) {
 }
 
 function showLogin() {
+  clearTimeout(queueTimer);
+  scheduleSignature = undefined;
+  scheduleRequest++;
   byId('dashboard').hidden = true;
   byId('login').hidden = false;
 }
@@ -61,6 +67,7 @@ async function showDashboard() {
   reels = (await api('library')).reels;
   byId('login').hidden = true;
   byId('dashboard').hidden = false;
+  updateNavigation();
   byId('draft-count').textContent = reels.length;
   const activity = reels.map(reel => {
     const row = element('li');
@@ -99,13 +106,21 @@ byId('logout').addEventListener('click', async () => {
 byId('search').addEventListener('input', showReels);
 byId('close-player').addEventListener('click', () => player.close());
 player.addEventListener('close', () => { video.pause(); video.removeAttribute('src'); video.load(); });
+const pages = {ringkasan:'Ringkasan media',performa:'Performa Instagram',reel:'Pustaka Reel',jadwal:'Jadwal tayang'};
 function updateNavigation() {
+  const requested = location.hash.slice(1);
+  const active = Object.hasOwn(pages,requested) ? requested : 'ringkasan';
+  byId('page-heading').textContent = pages[active];
+  document.querySelectorAll('[data-panel]').forEach(panel=>{panel.hidden=panel.dataset.panel!==active;});
   document.querySelectorAll('nav a').forEach(link => {
-    if (link.hash === (location.hash || '#ringkasan')) link.setAttribute('aria-current', 'page');
+    if (link.hash === '#'+active) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
 }
-window.addEventListener('hashchange', updateNavigation);
+window.addEventListener('hashchange',()=>{
+  updateNavigation();
+  window.scrollTo(0,0);
+});
 updateNavigation();
 showDashboard().catch(showLogin);
 
@@ -128,8 +143,31 @@ async function decision(job, action, body) {
   }
 }
 
+function scheduleRefresh(delay) {
+  clearTimeout(queueTimer);
+  queueTimer=setTimeout(async()=>{
+    if (byId('dashboard').hidden) return;
+    if (document.hidden || player.open || byId('scheduled-jobs').contains(document.activeElement)) {
+      scheduleRefresh(delay);
+      return;
+    }
+    try { await showSchedule(); }
+    catch (error) {
+      if (error.status===401) showLogin();
+      else scheduleRefresh(60_000);
+    }
+  },delay);
+}
+
 async function showSchedule() {
+  const requestId=++scheduleRequest;
   const {jobs} = await api('schedule');
+  if (requestId!==scheduleRequest || byId('dashboard').hidden) return;
+  const active=jobs.some(job=>['queued','rendering','approved','publishing'].includes(job.state));
+  scheduleRefresh(active ? 30_000 : 120_000);
+  const signature=JSON.stringify(jobs.map(job=>[job.id,job.state,job.schedule,job.detail,job.media,job.schedule>Date.now()]));
+  if (signature===scheduleSignature) return;
+  scheduleSignature=signature;
   byId('published-count').textContent = jobs.filter(job=>job.state==='published').length;
   window.renderProductionCalendar?.(jobs);
   const list = byId('scheduled-jobs');

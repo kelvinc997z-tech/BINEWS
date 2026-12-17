@@ -249,3 +249,11 @@ textarea:focus-visible, select:focus-visible { outline: 2px solid #eef4ff; outli
   .calendar header .job-actions { flex-wrap:nowrap; gap:4px; }
   .calendar header .plain-button { padding:6px 7px; font-size:.81rem; white-space:nowrap; }
 }
+
+#ringkasan .stats { margin-bottom:0; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#performa, .library-tab { margin-top:15px; }
+#performa .panel { min-width:0; }
+.queue-summary { margin-top:14px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.queue-summary h3 { margin:0; font-size:.9rem; }
+.queue-summary #week-queue { display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; }
+.queue-summary .week-count { font-size:1.55rem; margin:0; }
