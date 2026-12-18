@@ -79,9 +79,21 @@ def main():
         else:
             subprocess.run(["ffmpeg","-v","error","-y","-i",str(source),"-map","0:a","-vn","-ar","48000","-t","60",str(mixed)],check=True)
         subprocess.run(["npm","ci","--no-audit","--no-fund"],cwd=directory,check=True)
-        subprocess.run(["npx","--no-install","remotion","render","brand60.tsx","BlackIntelliSense60",str(output),
-                        "--gl=swangle","--codec=h264","--pixel-format=yuv420p","--concurrency=3",
-                        "--crf=19","--log=error"],cwd=directory,check=True)
+        outro_only=variant=="wordmarks-without-plates"
+        rendered=scratch/"outro.mp4" if outro_only else output
+        command=["npx","--no-install","remotion","render","brand60.tsx","BlackIntelliSense60",str(rendered),
+                 "--gl=swangle","--codec=h264","--pixel-format=yuv420p","--concurrency=3","--crf=19","--log=error"]
+        if outro_only:
+            command.extend(["--frames=1680-1799","--muted"])
+        subprocess.run(command,cwd=directory,check=True)
+        if outro_only:
+            subprocess.run([
+                "ffmpeg","-v","error","-y","-i",str(source),"-i",str(rendered),
+                "-filter_complex","[0:v]trim=end_frame=1680,setpts=PTS-STARTPTS[first];"
+                "[1:v]setpts=PTS-STARTPTS[last];[first][last]concat=n=2:v=1:a=0[v]",
+                "-map","[v]","-map","0:a","-c:v","libx264","-preset","fast","-crf","17",
+                "-pix_fmt","yuv420p","-c:a","copy","-t","60","-movflags","+faststart",str(output),
+            ],check=True)
         verify(output,60)
         revised=output.read_bytes()
         req=Request(PATH,data=revised,method="PUT",headers={
