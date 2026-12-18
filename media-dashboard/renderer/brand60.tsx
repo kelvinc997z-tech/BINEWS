@@ -79,7 +79,7 @@ function Scene({index}:{index:number}) {
     </div>
     {!end&&<div style={{position:'absolute',left:92,top:625,width:896,height:630,background:'radial-gradient(ellipse at 48% 37%,#32404e,#111620 74%)'}}>
       <Stage index={index} frame={frame} frames={shot.seconds*30}/>
-      {shot.mark&&<div style={{position:'absolute',left:28,bottom:24,borderRadius:5,padding:'8px 12px',background:'#f4f4f2'}}>
+      {shot.mark&&<div style={{position:'absolute',left:28,bottom:24,borderRadius:5,padding:'8px 12px',background:'#10151c'}}>
         <Img src={staticFile('brand60/'+shot.mark+'.webp')} style={{height:28,width:'auto',display:'block'}}/>
       </div>}
     </div>}
