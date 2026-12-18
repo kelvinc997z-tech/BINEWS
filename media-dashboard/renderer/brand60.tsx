@@ -86,7 +86,8 @@ function Scene({index}:{index:number}) {
         <Img src={staticFile('brand60/'+shot.mark+'.webp')} style={{height:46,width:'auto',display:'block'}}/>
       </div>}
     </div>}
-    <div style={end?{fontSize:37,color:accent,marginTop:58,fontWeight:700}:{position:'absolute',top:1310,left:92,right:96,borderTop:branded?'2px solid #73818d':'2px solid #292d35',paddingTop:24,fontSize:41,fontWeight:700,lineHeight:1.2}}>
+    {end&&<div style={{fontSize:26,color:'#c9cdd5',marginTop:36}}>© 2026 Black IntelliSense. All rights reserved.</div>}
+    <div style={end?{fontSize:37,color:'#ffffff',marginTop:25,fontWeight:700}:{position:'absolute',top:1310,left:92,right:96,borderTop:branded?'2px solid #73818d':'2px solid #292d35',paddingTop:24,fontSize:41,fontWeight:700,lineHeight:1.2}}>
       {shot.text}
     </div>
   </AbsoluteFill>;

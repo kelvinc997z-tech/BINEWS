@@ -14,7 +14,7 @@ from otc45 import verify
 from produce import HOST, ROOT, oauth
 
 PATH = HOST + "/api/production/library/" + IDENTIFIER
-VARIANT = "wordmarks-without-plates"
+VARIANT = "wordmarks-copyright-white-cta"
 
 
 def retrieve():
