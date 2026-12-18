@@ -6,6 +6,8 @@ let reels = [];
 let scheduleSignature;
 let scheduleRequest = 0;
 let queueTimer;
+const previewId = new URLSearchParams(location.search).get('preview');
+let previewOpened = false;
 const scheduleForm = byId('schedule-form');
 const scheduleMedia = byId('schedule-media');
 const scheduleStatus = byId('schedule-status');
@@ -38,6 +40,7 @@ function element(tag, text, className) {
 
 function showLogin() {
   clearTimeout(queueTimer);
+  previewOpened = false;
   scheduleSignature = undefined;
   scheduleRequest++;
   byId('dashboard').hidden = true;
@@ -165,6 +168,14 @@ async function showSchedule() {
   if (requestId!==scheduleRequest || byId('dashboard').hidden) return;
   const active=jobs.some(job=>['queued','rendering','approved','publishing'].includes(job.state));
   scheduleRefresh(active ? 30_000 : 120_000);
+  if (previewId && !previewOpened && !player.open) {
+    const preview = jobs.find(job=>job.id===previewId && job.media &&
+      ['review','approved','publishing','published','publish_review'].includes(job.state));
+    if (preview) {
+      previewOpened = true;
+      showPlayer({title:preview.title,id:preview.media});
+    }
+  }
   const signature=JSON.stringify(jobs.map(job=>[job.id,job.state,job.schedule,job.detail,job.media,job.schedule>Date.now()]));
   if (signature===scheduleSignature) return;
   scheduleSignature=signature;
