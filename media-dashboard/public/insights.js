@@ -29,25 +29,34 @@
       if (post.permalink) {title.href=post.permalink;title.target='_blank';title.rel='noopener noreferrer';}
       info.append(title,element('small',post.views===null?'Tayangan belum tersedia':number.format(post.views)+' tayangan'));
       row.append(info);
-      if (post.published) row.append(element('time',dayLabel.format(post.published)));
+      if (post.published && id !== 'top-posts') row.append(element('time',dayLabel.format(post.published)));
       return row;
     }));
   }
   function growth() {
     const metric=byId('growth-metric').value;
     const chart=byId('growth-chart');
-    const points=history.slice().reverse().map(entry=>({at:entry.at,value:metric==='views'?views(entry):entry.followers})).filter(point=>point.value!==null);
+    const last=wib(Date.now()).setUTCHours(0,0,0,0);
+    const first=last-29*86400000;
+    const points=history.slice().reverse().map(entry=>({
+      at:entry.at, day:wib(entry.at).setUTCHours(0,0,0,0), value:metric==='views'?views(entry):entry.followers,
+    })).filter(point=>point.value!==null&&point.day>=first&&point.day<=last);
     if (!points.length) {chart.replaceChildren(element('p','Snapshot metrik belum tersedia.','empty-schedule'));return;}
     const maximum=Math.max(1,...points.map(point=>point.value));
+    const axis=element('div','','growth-axis');
+    axis.append(element('small',dayLabel.format(first)),element('small',dayLabel.format(last)));
     chart.replaceChildren(...points.map(point=>{
       const bar=element('div','','growth-point');
-      bar.style.setProperty('--height',Math.max(3,Math.round(point.value/maximum*100))+'%');
+      const day=point.day;
+      bar.style.setProperty('--x',String(Math.min(100,(day-first)/(last-first)*100))+'%');
+      bar.style.setProperty('--y',String(point.value/maximum*100)+'%');
+      if (day>last-7*86400000) bar.classList.add('recent-point');
       bar.tabIndex=0;
       const label=dayLabel.format(point.at)+': '+number.format(point.value);
       bar.setAttribute('aria-label',label);
       bar.append(element('span',label,'growth-label'));
       return bar;
-    }));
+    }),axis);
   }
   function heatmap(posts) {
     const panel=byId('posting-heatmap');
@@ -85,7 +94,7 @@
       const total=latest?views(latest):null;
       byId('views').textContent=total!==null?number.format(total):'—';
       const posts=latest?.posts??[];
-      postList('recent-posts',posts.slice(0,3),'Belum ada Reel terbit yang terbaca.');
+      postList('recent-posts',posts.slice(0,6),'Belum ada Reel terbit yang terbaca.');
       postList('top-posts',posts.filter(post=>post.views!==null).sort((a,b)=>b.views-a.views).slice(0,3),'Metrik tayangan belum tersedia.');
       growth();
       heatmap(posts);

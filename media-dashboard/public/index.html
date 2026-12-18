@@ -26,20 +26,24 @@
   <main class="workspace">
     <header><div><p class="kicker">Black IntelliSense.</p><h1 id="page-heading">Ringkasan media</h1></div><a class="account" href="https://www.instagram.com/blackintellisense/" target="_blank" rel="noopener">@blackintellisense ↗</a></header>
     <div id="ringkasan" data-panel="ringkasan" hidden>
-    <section class="metrics-grid" aria-label="Ringkasan Instagram">
-      <article class="panel"><div class="section-head"><div><h2>Instagram</h2><small>@blackintellisense</small></div><small id="instagram-status">Memuat</small></div>
-        <div class="instagram-numbers"><div><small>Pengikut</small><strong id="followers">—</strong></div><div><small>Tayangan Reel terbaru</small><strong id="views">—</strong></div></div>
-      </article>
-      <article class="panel"><div class="section-head"><h2>Aktivitas terbaru</h2><button id="refresh-insights" class="plain-button" type="button">Muat ulang</button></div><ol id="recent-posts"></ol></article>
-    </section>
-    <section class="stats" aria-label="Ringkasan pustaka">
-      <article><span>Reel dalam pustaka</span><strong id="draft-count">0</strong><small>Draf internal</small></article>
-      <article><span>Reel terbit dari pustaka</span><strong id="published-count">0</strong><small>Dari antrean dashboard</small></article>
-    </section>
+      <section class="overview-metrics" aria-label="Ringkasan metrik">
+        <article class="panel overview-account">
+          <div class="section-head"><div><h2>Instagram</h2><small>@blackintellisense</small></div><small id="instagram-status">Memuat</small></div>
+          <div class="instagram-numbers"><div><small>Pengikut</small><strong id="followers">—</strong></div><div><small>Tayangan Reel terbaru</small><strong id="views">—</strong></div></div>
+        </article>
+        <article class="panel overview-count"><h2>Draf privat</h2><strong id="draft-count">—</strong><a href="#reel">Buka pustaka ↗</a></article>
+        <article class="panel overview-count"><h2>Reel terbit dari antrean</h2><strong id="published-count">—</strong><a href="#jadwal">Buka jadwal ↗</a></article>
+      </section>
+      <div class="overview-detail">
+        <article class="panel overview-growth">
+          <div class="section-head"><div><h2>Pertumbuhan</h2><small>Snapshot harian, hingga 30 hari</small></div><select id="growth-metric" aria-label="Metrik pertumbuhan"><option value="followers">Pengikut</option><option value="views">Tayangan</option></select></div>
+          <div id="growth-chart" class="growth-chart"></div>
+        </article>
+        <article class="panel overview-activity"><div class="section-head"><h2>Aktivitas terbaru</h2><button id="refresh-insights" class="plain-button" type="button">Muat ulang</button></div><ol id="recent-posts"></ol></article>
+        <article class="panel overview-top"><h2>Reel berkinerja terbaik</h2><small>Berdasarkan tayangan</small><ol id="top-posts"></ol></article>
+      </div>
     </div>
     <section id="performa" data-panel="performa" class="metrics-grid" aria-label="Performa Instagram" hidden>
-      <article class="panel"><div class="section-head"><h2>Pertumbuhan</h2><select id="growth-metric" aria-label="Metrik pertumbuhan"><option value="followers">Pengikut</option><option value="views">Tayangan</option></select></div><small>Snapshot harian, hingga 30 hari</small><div id="growth-chart" class="growth-chart"></div></article>
-      <article class="panel"><h2>Reel terbaik</h2><small>Berdasarkan tayangan</small><ol id="top-posts"></ol></article>
       <article class="panel"><h2>Waktu tayang</h2><small>Rata-rata tayangan Reel menurut hari dan jam WIB</small><div id="posting-heatmap"></div></article>
     </section>
     <div id="reel" data-panel="reel" class="grid library-tab" hidden>
