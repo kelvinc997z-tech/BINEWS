@@ -25,7 +25,7 @@ function Coin({asset,x,y=.48,z=0,turn=0}:{asset:'usdc'|'usdt';x:number;y?:number
   texture.colorSpace=SRGBColorSpace;
   return <group position={[x,y,z]} rotation={[0,turn,.07]}>
     <mesh rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.82,.82,.18,64]}/><meshStandardMaterial color="#bfc4ce" metalness={.52} roughness={.28}/></mesh>
-    <mesh position={[0,0,.093]}><planeGeometry args={[1.53,1.53]}/><meshBasicMaterial map={texture} transparent toneMapped={false}/></mesh>
+    <mesh position={[0,0,.093]}><circleGeometry args={[.765,64]}/><meshBasicMaterial map={texture} transparent toneMapped={false}/></mesh>
   </group>;
 }
 function Block({x,y,z=0,turn=0,flat=false}:{x:number;y:number;z?:number;turn?:number;flat?:boolean}) {
