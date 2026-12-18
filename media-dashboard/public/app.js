@@ -2,6 +2,8 @@ const byId = id => document.getElementById(id);
 const form = byId('login-form');
 const player = byId('player');
 const video = player.querySelector('video');
+const reelSchedule = byId('reel-schedule');
+const reelScheduleForm = byId('reel-schedule-form');
 let reels = [];
 let scheduleSignature;
 let scheduleRequest = 0;
@@ -61,7 +63,11 @@ function showReels() {
     play.type = 'button';
     play.setAttribute('aria-label', 'Tonton ' + reel.title);
     play.addEventListener('click', () => showPlayer(reel));
-    row.append(icon, summary, play);
+    const schedule = scheduleButton('Jadwalkan posting',()=>openReelSchedule(reel));
+    schedule.setAttribute('aria-label','Jadwalkan posting '+reel.title);
+    const actions = element('div','','reel-actions');
+    actions.append(play,schedule);
+    row.append(icon, summary, actions);
     return row;
   }));
 }
@@ -126,6 +132,41 @@ window.addEventListener('hashchange',()=>{
 });
 updateNavigation();
 showDashboard().catch(showLogin);
+
+function openReelSchedule(reel) {
+  reelScheduleForm.reset();
+  reelScheduleForm.elements.media.value=reel.id;
+  reelScheduleForm.elements.title.value=reel.title;
+  reelScheduleForm.elements.schedule.min=new Date(Date.now()+7*3600000+60_000).toISOString().slice(0,16);
+  byId('reel-schedule-title').textContent=reel.title;
+  byId('reel-schedule-error').hidden=true;
+  reelSchedule.showModal();
+  reelScheduleForm.elements.schedule.focus();
+}
+
+byId('close-reel-schedule').addEventListener('click',()=>reelSchedule.close());
+reelScheduleForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const save=reelScheduleForm.querySelector('button[type="submit"]');
+  const error=byId('reel-schedule-error');
+  error.hidden=true;
+  save.disabled=true;
+  try {
+    await api('schedule',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(Object.fromEntries(new FormData(reelScheduleForm)))});
+    reelSchedule.close();
+    history.pushState(null,'','#jadwal');
+    updateNavigation();
+    window.scrollTo(0,0);
+    scheduleStatus.textContent='Jadwal disimpan. Tinjau lalu setujui publikasi di antrean.';
+    showSchedule().catch(failure=>{scheduleStatus.textContent=failure.message;});
+  } catch (failure) {
+    error.textContent=failure.message;
+    error.hidden=false;
+  } finally {
+    save.disabled=false;
+  }
+});
 
 function scheduleButton(label, onclick) {
   const button = element('button',label,'plain-button');

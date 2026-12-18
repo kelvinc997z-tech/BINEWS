@@ -322,3 +322,14 @@ textarea:focus-visible, select:focus-visible { outline: 2px solid #eef4ff; outli
 .audience-legend { flex:1 1 119px; margin:0; padding:0; list-style:none; }
 .audience-legend li { display:grid; grid-template-columns:7px 1fr auto; align-items:center; gap:6px; padding:6px 0; border-top:0; font-size:.78rem; }
 .audience-swatch { width:7px; height:7px; border-radius:50%; background:var(--audience-color); }
+
+.reel-actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.reel-actions button { font-size:.84rem; }
+.reel-schedule-dialog header { margin-bottom:0; }
+#reel-schedule-title { color:var(--muted); margin:6px 0 15px; }
+#reel-schedule-form label textarea { display:block; width:100%; margin-top:7px; }
+#reel-schedule-error { margin:0; color:#ffc2c2; }
+@media (max-width:680px) {
+  .reel:has(.reel-actions) { grid-template-columns:35px minmax(0,1fr); }
+  .reel-actions { grid-column:2; justify-content:flex-start; }
+}

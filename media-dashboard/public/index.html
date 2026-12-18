@@ -93,5 +93,17 @@
   </main>
 </div>
 <dialog id="player"><header><h2 id="player-title"></h2><button id="close-player" type="button" aria-label="Tutup pemutar">×</button></header><video controls playsinline preload="metadata"></video><a id="download">Unduh MP4 ↓</a></dialog>
+<dialog id="reel-schedule" class="reel-schedule-dialog" aria-labelledby="reel-schedule-heading">
+  <header><h2 id="reel-schedule-heading">Jadwalkan posting</h2><button class="plain-button" id="close-reel-schedule" type="button" aria-label="Tutup jadwal">×</button></header>
+  <p id="reel-schedule-title"></p>
+  <form id="reel-schedule-form">
+    <input type="hidden" name="media">
+    <input type="hidden" name="title">
+    <label>Tanggal dan jam tayang (WIB)<input name="schedule" type="datetime-local" required></label>
+    <label>Caption Instagram<textarea name="caption" rows="3" maxlength="2000"></textarea></label>
+    <button type="submit">Simpan untuk tinjauan</button>
+    <p id="reel-schedule-error" role="alert" hidden></p>
+  </form>
+</dialog>
 <noscript>Aktifkan JavaScript untuk membuka dashboard media.</noscript>
 </body></html>
