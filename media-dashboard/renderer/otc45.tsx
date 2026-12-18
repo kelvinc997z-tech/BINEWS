@@ -76,6 +76,7 @@ function Beat({index}:{index:number}) {
     <div style={outro?{marginTop:62,fontSize:37,color:'#c6c9d0'}:{position:'absolute',left:92,right:102,top:1330,borderTop:'2px solid #242427',paddingTop:26,fontSize:42,lineHeight:1.16,fontWeight:700}}>
       {scene.note}
     </div>
+    {outro&&frame>=9&&<div style={{position:'absolute',left:105,top:1190,fontSize:34,color:'#c6c9d0'}}>Visit blackintellisense.com</div>}
   </AbsoluteFill>;
 }
 

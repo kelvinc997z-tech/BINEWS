@@ -58,6 +58,26 @@ export const createWorker = getVault => {
     const automatic = url.pathname.startsWith('/api/production/');
     if (automatic) {
       if (!await allowedRunner(request)) return json({error:'Runner tidak diizinkan.'},401);
+      if (url.pathname === '/api/production/otc45-cta' && ['GET','PUT'].includes(request.method)) {
+        const id='45b1c9e6-06e4-4233-8a96-fa4f8ce5c540';
+        const job=await vault.get(id);
+        if (job?.state!=='review' || job.media!==id) return json({error:'Draf harus berstatus tinjauan.'},409);
+        if (request.method==='GET') {
+          const buffer=await vault.read(id);
+          if (!buffer) return json({error:'Video draf tidak tersedia.'},404);
+          const response=video(request,{id},buffer,false);
+          response.headers.set('X-Draft-Revision',String(job.revision ?? 0));
+          return response;
+        }
+        const size=Number(request.headers.get('Content-Length'));
+        const revision=request.headers.get('X-Draft-Revision');
+        if (!revision || !/^\d+$/.test(revision) || !Number.isSafeInteger(size) || size<12 ||
+            size>18_000_000 || request.headers.get('Content-Type')!=='video/mp4') return json({error:'Versi MP4 tidak valid.'},400);
+        const buffer=await request.arrayBuffer();
+        if (buffer.byteLength!==size || new TextDecoder().decode(buffer.slice(4,8))!=='ftyp') return json({error:'Format MP4 tidak valid.'},400);
+        const updated=await vault.replaceReviewDraft(id,Number(revision),buffer);
+        return json({updated},updated?200:409);
+      }
       const draftImport = /^\/api\/production\/import\/([a-f0-9-]{36})$/.exec(url.pathname);
       if (draftImport && request.method === 'GET') {
         const existing = await vault.get(draftImport[1]);

@@ -123,6 +123,19 @@ export class DraftVault extends DurableObject {
       return {id,state:job.state,schedule:job.schedule};
     });
   }
+  replaceReviewDraft(id, expectedRevision, buffer) {
+    return this.ctx.storage.transactionSync(() => {
+      const job=this.get(id);
+      if (job?.state!=='review' || job.media!==id || (job.revision ?? 0)!==expectedRevision) return false;
+      this.sql.exec("DELETE FROM chunks WHERE id = ?",id);
+      for (let offset=0;offset<buffer.byteLength;offset+=chunkSize) {
+        this.sql.exec("INSERT INTO chunks(id,seq,data) VALUES(?,?,?)",id,offset/chunkSize,buffer.slice(offset,offset+chunkSize));
+      }
+      job.revision=expectedRevision+1;
+      this.write(job);
+      return true;
+    });
+  }
   finishRender(id, lease, buffer) {
     return this.ctx.storage.transactionSync(() => {
       const job = this.get(id);
