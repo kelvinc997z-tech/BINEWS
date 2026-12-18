@@ -58,6 +58,25 @@ export const createWorker = getVault => {
     const automatic = url.pathname.startsWith('/api/production/');
     if (automatic) {
       if (!await allowedRunner(request)) return json({error:'Runner tidak diizinkan.'},401);
+      const draftImport = /^\/api\/production\/import\/([a-f0-9-]{36})$/.exec(url.pathname);
+      if (draftImport && request.method === 'GET') {
+        const existing = await vault.get(draftImport[1]);
+        return json({exists:Boolean(existing)});
+      }
+      if (draftImport && request.method === 'PUT') {
+        const raw = request.headers.get('X-Draft-Metadata') ?? '';
+        if (!raw || raw.length>7000) return json({error:'Metadata draf tidak valid.'},400);
+        let value;
+        try { value=JSON.parse(raw); } catch { return json({error:'Metadata draf tidak valid.'},400); }
+        const input=jobInput(value,[]);
+        const size=Number(request.headers.get('Content-Length'));
+        if (!input || !Number.isSafeInteger(size) || size<12 || size>18_000_000 ||
+            request.headers.get('Content-Type') !== 'video/mp4') return json({error:'Draf atau jadwal tidak valid.'},400);
+        const buffer=await request.arrayBuffer();
+        if (buffer.byteLength!==size || new TextDecoder().decode(buffer.slice(4,8))!=='ftyp') return json({error:'Format MP4 tidak valid.'},400);
+        return json({job:await vault.importDraft(draftImport[1],input,buffer)},201);
+      }
+
       if (url.pathname === '/api/production/quota' && request.method === 'POST') {
         const value = await request.json().catch(()=>null);
         if (value?.action === 'check') {

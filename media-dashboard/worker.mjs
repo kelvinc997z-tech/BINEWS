@@ -111,6 +111,18 @@ export class DraftVault extends DurableObject {
       return job;
     });
   }
+  importDraft(id,input,buffer) {
+    return this.ctx.storage.transactionSync(() => {
+      const existing=this.get(id);
+      if (existing) return {id,state:existing.state,schedule:existing.schedule};
+      for (let offset=0;offset<buffer.byteLength;offset+=chunkSize) {
+        this.sql.exec("INSERT INTO chunks(id,seq,data) VALUES(?,?,?)", id, offset/chunkSize, buffer.slice(offset,offset+chunkSize));
+      }
+      const job={...input,id,media:id,state:'review',created:Date.now()};
+      this.write(job);
+      return {id,state:job.state,schedule:job.schedule};
+    });
+  }
   finishRender(id, lease, buffer) {
     return this.ctx.storage.transactionSync(() => {
       const job = this.get(id);
