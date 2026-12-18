@@ -72,6 +72,19 @@ export class DraftVault extends DurableObject {
     return this.sql.exec("SELECT value FROM production ORDER BY rowid DESC LIMIT 100").toArray().map(row => JSON.parse(row.value));
   }
   notifications() {
+    this.ctx.storage.transactionSync(() => {
+      const key='notification-baseline-v1';
+      if (this.sql.exec("SELECT key FROM dashboard_data WHERE key=?",key).toArray().length) return;
+      const now=Date.now();
+      this.sql.exec(`INSERT INTO notifications(job_id,title,state,created,scheduled)
+        SELECT id,json_extract(value,'$.title'),json_extract(value,'$.state'),?,json_extract(value,'$.schedule')
+        FROM production
+        WHERE json_extract(value,'$.state') IN ('review','approved')
+          AND json_extract(value,'$.schedule') >= ?
+          AND NOT EXISTS (SELECT 1 FROM notifications WHERE job_id=production.id AND state=json_extract(production.value,'$.state'))
+        ORDER BY rowid DESC LIMIT 30`,now,now-86400000);
+      this.sql.exec("INSERT INTO dashboard_data(key,value) VALUES (?,?)",key,'true');
+    });
     const rows=this.sql.exec("SELECT id,job_id AS jobId,title,state,created,scheduled,seen FROM notifications ORDER BY id DESC LIMIT 30").toArray();
     const unread=this.sql.exec("SELECT count(*) AS total FROM notifications WHERE seen=0").one().total;
     return {items:rows,unread};
