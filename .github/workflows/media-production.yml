@@ -5,7 +5,7 @@ on:
       mode:
         description: Pekerjaan yang akan diperiksa
         type: choice
-        options: [insights, quota, render, publish, otc45, otc45-cta]
+        options: [insights, quota, render, publish, otc45, otc45-cta, brand60]
         default: insights
       draft_slot:
         description: Jadwal sementara WIB untuk mode otc45, format YYYY-MM-DDTHH:MM
@@ -123,3 +123,28 @@ jobs:
           fi
       - name: Add CTA to the existing private OTC draft
         run: python3 media-dashboard/otc45_cta.py
+  brand60:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'brand60'
+    concurrency:
+      group: black-intellisense-brand60
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install FFmpeg for narration and verification
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Render Black IntelliSense in 60 seconds as a private draft
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: python3 media-dashboard/brand60.py

@@ -11,10 +11,11 @@ export class DraftVault extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS production (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS insight_snapshots (day TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS dashboard_data (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS library_imports (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS chunks (id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(id,seq))");
   }
   list() {
-    return this.sql.exec("SELECT id FROM drafts ORDER BY id").toArray().map(row => row.id);
+    return this.sql.exec("SELECT id FROM drafts UNION SELECT id FROM library_imports ORDER BY id").toArray().map(row => row.id);
   }
   read(id) {
     const original = this.sql.exec("SELECT data FROM drafts WHERE id = ?", id).toArray()[0]?.data;
@@ -121,6 +122,19 @@ export class DraftVault extends DurableObject {
       const job={...input,id,media:id,state:'review',created:Date.now()};
       this.write(job);
       return {id,state:job.state,schedule:job.schedule};
+    });
+  }
+  importedLibrary() {
+    return this.sql.exec("SELECT value FROM library_imports ORDER BY rowid DESC").toArray().map(row=>JSON.parse(row.value));
+  }
+  importLibrary(id, metadata, buffer) {
+    return this.ctx.storage.transactionSync(() => {
+      if (this.sql.exec("SELECT id FROM library_imports WHERE id = ?",id).toArray().length) return false;
+      for (let offset=0;offset<buffer.byteLength;offset+=chunkSize) {
+        this.sql.exec("INSERT INTO chunks(id,seq,data) VALUES(?,?,?)",id,offset/chunkSize,buffer.slice(offset,offset+chunkSize));
+      }
+      this.sql.exec("INSERT INTO library_imports(id,value) VALUES(?,?)",id,JSON.stringify({...metadata,id}));
+      return true;
     });
   }
   replaceReviewDraft(id, expectedRevision, buffer) {

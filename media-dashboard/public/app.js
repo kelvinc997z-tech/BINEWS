@@ -171,9 +171,10 @@ async function showSchedule() {
   if (previewId && !previewOpened && !player.open) {
     const preview = jobs.find(job=>job.id===previewId && job.media &&
       ['review','approved','publishing','published','publish_review'].includes(job.state));
-    if (preview) {
+    const reel = preview ? {title:preview.title,id:preview.media} : reels.find(item=>item.id===previewId);
+    if (reel) {
       previewOpened = true;
-      showPlayer({title:preview.title,id:preview.media});
+      showPlayer(reel);
     }
   }
   const signature=JSON.stringify(jobs.map(job=>[job.id,job.state,job.schedule,job.detail,job.media,job.schedule>Date.now()]));

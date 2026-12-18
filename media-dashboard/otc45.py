@@ -31,13 +31,14 @@ def request(draft=None, metadata=None):
                             headers=headers,payload=draft,stage="Private draft import"))
 
 
-def audio_bed(path):
+def audio_bed(path, duration=45, sound_cues=None):
     rate = 48000
     cues = [(0.15,430),(6.4,760),(9.7,532),(12.4,790),(19.4,580),(24.7,495),(26.5,900),(31.7,700),(33.4,390),(41.2,325)]
     samples = array("h")
-    for frame in range(45*rate):
+    cues = sound_cues if sound_cues is not None else cues
+    for frame in range(duration*rate):
         t = frame/rate
-        fade = min(1,t/0.32,(45-t)/.55)
+        fade = min(1,t/0.32,(duration-t)/.55)
         bed = .009*(math.sin(math.tau*55*t)+.45*math.sin(math.tau*82.41*t))
         for at, frequency in cues:
             dt = t-at
@@ -51,14 +52,15 @@ def audio_bed(path):
         output.writeframes(samples.tobytes())
 
 
-def mix_audio(directory, scratch, token):
+def mix_audio(directory, scratch, token, script=SCRIPT, asset_folder="otc45", sound_cues=None):
+    duration = sum(length for length, _ in script)
     bed = scratch/"bed.wav"
-    audio_bed(bed)
+    audio_bed(bed,duration,sound_cues)
     command = ["ffmpeg","-v","error","-y","-i",str(bed)]
     filters = []
     tracks = ["[0:a]"]
     offset = 0
-    for index, (duration, text) in enumerate(SCRIPT, 1):
+    for index, (scene_duration, text) in enumerate(script, 1):
         path = scratch/f"voice-{index}.mp3"
         body = json.dumps({"text":text,"model_id":"eleven_multilingual_v2"}).encode()
         path.write_bytes(fetch(
@@ -69,30 +71,30 @@ def mix_audio(directory, scratch, token):
         length = float(subprocess.check_output([
             "ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(path),
         ]))
-        if length > duration-.14:
+        if length > scene_duration-.14:
             raise SystemExit(f"Liam take {index} is longer than its scene. Shorten the line before rendering.")
         command.extend(["-i",str(path)])
         filters.append(f"[{index}:a]adelay={offset+100}:all=1[v{index}]")
         tracks.append(f"[v{index}]")
-        offset += duration*1000
+        offset += scene_duration*1000
     filters.append("".join(tracks)+f"amix=inputs={len(tracks)}:duration=first:normalize=0,"
                    "loudnorm=I=-14:TP=-1.4:LRA=7[out]")
-    command.extend(["-filter_complex",";".join(filters),"-map","[out]","-ar","48000","-t","45",
-                    str(directory/"public/otc45/mix.wav")])
+    command.extend(["-filter_complex",";".join(filters),"-map","[out]","-ar","48000","-t",str(duration),
+                    str(directory/"public"/asset_folder/"mix.wav")])
     subprocess.run(command,check=True)
 
 
-def verify(path):
+def verify(path, duration=45):
     info=json.loads(subprocess.check_output([
         "ffprobe","-v","error","-show_streams","-show_format","-of","json",str(path),
     ]))
     visual=next(stream for stream in info["streams"] if stream["codec_type"]=="video")
     audio=next(stream for stream in info["streams"] if stream["codec_type"]=="audio")
-    if (visual["width"],visual["height"],visual["codec_name"],visual["r_frame_rate"],visual["nb_frames"]) != (1080,1920,"h264","30/1","1350"):
+    if (visual["width"],visual["height"],visual["codec_name"],visual["r_frame_rate"],visual["nb_frames"]) != (1080,1920,"h264","30/1",str(duration*30)):
         raise SystemExit("Unexpected Reel frame, codec or frame count.")
-    if audio["codec_name"]!="aac" or abs(float(info["format"]["duration"])-45)>.05 or path.stat().st_size>18_000_000:
+    if audio["codec_name"]!="aac" or abs(float(info["format"]["duration"])-duration)>.05 or path.stat().st_size>18_000_000:
         raise SystemExit("Unexpected audio codec, duration or size.")
-    print("Verified MP4: 1080×1920, 30 fps, exactly 1,350 frames, 45 seconds, H.264 and AAC.",flush=True)
+    print(f"Verified MP4: 1080×1920, 30 fps, exactly {duration*30:,} frames, {duration} seconds, H.264 and AAC.",flush=True)
 
 
 def main():

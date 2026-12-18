@@ -78,6 +78,24 @@ export const createWorker = getVault => {
         const updated=await vault.replaceReviewDraft(id,Number(revision),buffer);
         return json({updated},updated?200:409);
       }
+      const libraryImport = /^\/api\/production\/library\/([a-f0-9-]{36})$/.exec(url.pathname);
+      if (libraryImport && request.method==='GET') {
+        return json({exists:(await vault.list()).includes(libraryImport[1])});
+      }
+      if (libraryImport && request.method==='PUT') {
+        const raw=request.headers.get('X-Draft-Metadata') ?? '';
+        let metadata;
+        try { metadata=JSON.parse(raw); } catch { return json({error:'Metadata draf tidak valid.'},400); }
+        const size=Number(request.headers.get('Content-Length'));
+        if (raw.length>3000 || typeof metadata?.title!=='string' || !metadata.title.trim() ||
+            metadata.title.length>100 || !/^\d{2}:\d{2}$/.test(metadata.duration ?? '') ||
+            !Number.isSafeInteger(size) || size<12 || size>18_000_000 ||
+            request.headers.get('Content-Type')!=='video/mp4') return json({error:'Draf MP4 tidak valid.'},400);
+        const data=await request.arrayBuffer();
+        if (data.byteLength!==size || new TextDecoder().decode(data.slice(4,8))!=='ftyp') return json({error:'Format MP4 tidak valid.'},400);
+        const saved=await vault.importLibrary(libraryImport[1],{title:metadata.title.trim(),duration:metadata.duration,type:'Identitas merek'},data);
+        return json({saved},saved?201:409);
+      }
       const draftImport = /^\/api\/production\/import\/([a-f0-9-]{36})$/.exec(url.pathname);
       if (draftImport && request.method === 'GET') {
         const existing = await vault.get(draftImport[1]);
@@ -230,7 +248,8 @@ export const createWorker = getVault => {
     }
     if (url.pathname==='/api/library' && request.method==='GET') {
       const available = new Set(await vault.list());
-      return json({reels: library.filter(item => available.has(item.id))});
+      const imported=await vault.importedLibrary();
+      return json({reels:[...imported,...library.filter(item => available.has(item.id))]});
     }
     const generated = /^\/api\/media\/([a-f0-9-]{36})$/.exec(url.pathname);
     if (generated && ['GET','HEAD'].includes(request.method)) {
