@@ -137,6 +137,23 @@ export class DraftVault extends DurableObject {
       return true;
     });
   }
+  libraryItem(id) {
+    return JSON.parse(this.sql.exec("SELECT value FROM library_imports WHERE id = ?",id).toArray()[0]?.value ?? 'null');
+  }
+  replaceLibrary(id, revision, buffer) {
+    return this.ctx.storage.transactionSync(() => {
+      const item=this.libraryItem(id);
+      if (!item || (item.revision ?? 0)!==revision) return false;
+      const locked=this.sql.exec("SELECT id FROM production WHERE json_extract(value,'$.media')=? AND json_extract(value,'$.state') IN ('approved','publishing') LIMIT 1",id).toArray();
+      if (locked.length) return false;
+      this.sql.exec("DELETE FROM chunks WHERE id = ?",id);
+      for (let offset=0;offset<buffer.byteLength;offset+=chunkSize) {
+        this.sql.exec("INSERT INTO chunks(id,seq,data) VALUES(?,?,?)",id,offset/chunkSize,buffer.slice(offset,offset+chunkSize));
+      }
+      this.sql.exec("UPDATE library_imports SET value=? WHERE id=?",JSON.stringify({...item,revision:revision+1}),id);
+      return true;
+    });
+  }
   replaceReviewDraft(id, expectedRevision, buffer) {
     return this.ctx.storage.transactionSync(() => {
       const job=this.get(id);

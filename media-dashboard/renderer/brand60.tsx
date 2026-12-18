@@ -4,10 +4,10 @@ import {AbsoluteFill,Audio,Composition,Easing,Img,interpolate,registerRoot,Seque
 
 const shots = [
   {seconds:7, key:'OTC TRADING SOFTWARE', title:['Meet Black','IntelliSense.'], text:'Software for OTC desks, from live pricing to settlement workflows.', mark:null},
-  {seconds:8, key:'01 / THE TERMINAL', title:['Price and trade','in IntelliTrade.'], text:'Live bid and ask prices, negotiation, and trade tickets in one terminal.', mark:'intellitrade'},
+  {seconds:8, key:'01 / THE TERMINAL', title:['Price and trade.'], text:'Live bid and ask prices, negotiation, and trade tickets in one terminal.', mark:'intellitrade'},
   {seconds:9, key:'02 / THE TICKET', title:['From quote','to order.'], text:'Enter the amount, review the total, then confirm the trade.', mark:'intellitrade'},
   {seconds:8, key:'03 / ENTERPRISE', title:['Multiple desks.','One deployment.'], text:'Self-hosted IntelliTrade Enterprise supports multiple desks and desk-level permissions.', mark:null},
-  {seconds:9, key:'04 / THE LIQUIDITY BRIDGE', title:['Meet Sense50.'], text:'Combine connected liquidity feeds to build a reference price.', mark:'sense50'},
+  {seconds:9, key:'04 / THE LIQUIDITY BRIDGE', title:[], text:'Combine connected liquidity feeds to build a reference price.', mark:'sense50'},
   {seconds:8, key:'05 / ROUTING', title:['Compare.','Route. Settle.'], text:'Sense50 routes the order to the best available quote from connected providers.', mark:'sense50'},
   {seconds:7, key:'06 / DESK CONTROL', title:['Your providers.','Your pricing.'], text:'Your desk controls markups. Your provider relationships stay with you.', mark:null},
   {seconds:4, key:'', title:['Black','IntelliSense.'], text:'Visit blackintellisense.com', mark:null},
@@ -73,14 +73,16 @@ function Scene({index}:{index:number}) {
       <Img src={staticFile('brand60/brand.png')} style={{width:76,height:76,objectFit:'contain'}}/>
       <span style={{fontSize:23,fontWeight:800,letterSpacing:'.085em'}}>{shot.key}</span>
     </div>}
-    {end&&<Img src={staticFile('brand60/brand.png')} style={{width:128,height:128,objectFit:'contain',marginBottom:37}}/>}
     <div style={{marginTop:end?0:47,fontSize:end?112:93,lineHeight:.96,fontWeight:900,letterSpacing:'-.065em',opacity}}>
       {shot.title.map(line=><div key={line}>{line}</div>)}
+      {(index===1 || index===4) && shot.mark && <div style={{display:'table',padding:'13px 22px',marginTop:index===4?4:24,background:'#0b1018',borderRadius:8}}>
+        <Img src={staticFile('brand60/'+shot.mark+'.webp')} style={{height:index===4?100:71,width:'auto',display:'block'}}/>
+      </div>}
     </div>
     {!end&&<div style={{position:'absolute',left:92,top:625,width:896,height:630,background:'radial-gradient(ellipse at 48% 37%,#32404e,#111620 74%)'}}>
       <Stage index={index} frame={frame} frames={shot.seconds*30}/>
-      {shot.mark&&<div style={{position:'absolute',left:28,bottom:24,borderRadius:5,padding:'8px 12px',background:'#10151c'}}>
-        <Img src={staticFile('brand60/'+shot.mark+'.webp')} style={{height:28,width:'auto',display:'block'}}/>
+      {shot.mark&&index!==1&&index!==4&&<div style={{position:'absolute',left:28,bottom:24,borderRadius:5,padding:'8px 12px',background:'#10151c'}}>
+        <Img src={staticFile('brand60/'+shot.mark+'.webp')} style={{height:46,width:'auto',display:'block'}}/>
       </div>}
     </div>}
     <div style={end?{fontSize:37,color:accent,marginTop:58,fontWeight:700}:{position:'absolute',top:1310,left:92,right:96,borderTop:'2px solid #292d35',paddingTop:24,fontSize:41,fontWeight:700,lineHeight:1.2}}>

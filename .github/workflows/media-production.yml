@@ -5,7 +5,7 @@ on:
       mode:
         description: Pekerjaan yang akan diperiksa
         type: choice
-        options: [insights, quota, render, publish, otc45, otc45-cta, brand60]
+        options: [insights, quota, render, publish, otc45, otc45-cta, brand60, brand60-revise]
         default: insights
       draft_slot:
         description: Jadwal sementara WIB untuk mode otc45, format YYYY-MM-DDTHH:MM
@@ -148,3 +148,27 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: python3 media-dashboard/brand60.py
+
+  brand60-revise:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'brand60-revise'
+    concurrency:
+      group: black-intellisense-brand60
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install FFmpeg for the revised mix
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Revise official marks and promo sound in the private brand draft
+        run: python3 media-dashboard/brand60_revision.py

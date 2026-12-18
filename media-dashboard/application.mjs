@@ -80,7 +80,24 @@ export const createWorker = getVault => {
       }
       const libraryImport = /^\/api\/production\/library\/([a-f0-9-]{36})$/.exec(url.pathname);
       if (libraryImport && request.method==='GET') {
-        return json({exists:(await vault.list()).includes(libraryImport[1])});
+        const id=libraryImport[1];
+        if (!url.searchParams.has('media')) return json({exists:(await vault.list()).includes(id)});
+        const item=await vault.libraryItem(id);
+        const data=item && await vault.read(id);
+        if (!data) return json({error:'Draf tidak tersedia.'},404);
+        const response=video(request,{id},data,false);
+        response.headers.set('X-Draft-Revision',String(item.revision ?? 0));
+        return response;
+      }
+      if (libraryImport && request.method==='PUT' && request.headers.has('X-Draft-Revision')) {
+        const revision=request.headers.get('X-Draft-Revision');
+        const size=Number(request.headers.get('Content-Length'));
+        if (!/^\d+$/.test(revision) || !Number.isSafeInteger(size) || size<12 || size>18_000_000 ||
+            request.headers.get('Content-Type')!=='video/mp4') return json({error:'Versi MP4 tidak valid.'},400);
+        const buffer=await request.arrayBuffer();
+        if (buffer.byteLength!==size || new TextDecoder().decode(buffer.slice(4,8))!=='ftyp') return json({error:'Format MP4 tidak valid.'},400);
+        const updated=await vault.replaceLibrary(libraryImport[1],Number(revision),buffer);
+        return json({updated},updated?200:409);
       }
       if (libraryImport && request.method==='PUT') {
         const raw=request.headers.get('X-Draft-Metadata') ?? '';
