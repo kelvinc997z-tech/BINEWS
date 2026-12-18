@@ -140,7 +140,7 @@ export class DraftVault extends DurableObject {
   libraryItem(id) {
     return JSON.parse(this.sql.exec("SELECT value FROM library_imports WHERE id = ?",id).toArray()[0]?.value ?? 'null');
   }
-  replaceLibrary(id, revision, buffer) {
+  replaceLibrary(id, revision, buffer, variant = null) {
     return this.ctx.storage.transactionSync(() => {
       const item=this.libraryItem(id);
       if (!item || (item.revision ?? 0)!==revision) return false;
@@ -150,7 +150,7 @@ export class DraftVault extends DurableObject {
       for (let offset=0;offset<buffer.byteLength;offset+=chunkSize) {
         this.sql.exec("INSERT INTO chunks(id,seq,data) VALUES(?,?,?)",id,offset/chunkSize,buffer.slice(offset,offset+chunkSize));
       }
-      this.sql.exec("UPDATE library_imports SET value=? WHERE id=?",JSON.stringify({...item,revision:revision+1}),id);
+      this.sql.exec("UPDATE library_imports SET value=? WHERE id=?",JSON.stringify({...item,revision:revision+1,variant}),id);
       return true;
     });
   }

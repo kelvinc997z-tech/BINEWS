@@ -96,7 +96,9 @@ export const createWorker = getVault => {
             request.headers.get('Content-Type')!=='video/mp4') return json({error:'Versi MP4 tidak valid.'},400);
         const buffer=await request.arrayBuffer();
         if (buffer.byteLength!==size || new TextDecoder().decode(buffer.slice(4,8))!=='ftyp') return json({error:'Format MP4 tidak valid.'},400);
-        const updated=await vault.replaceLibrary(libraryImport[1],Number(revision),buffer);
+        const variant=request.headers.get('X-Draft-Variant');
+        if (variant && !/^[a-z0-9-]{1,40}$/.test(variant)) return json({error:'Versi draf tidak valid.'},400);
+        const updated=await vault.replaceLibrary(libraryImport[1],Number(revision),buffer,variant);
         return json({updated},updated?200:409);
       }
       if (libraryImport && request.method==='PUT') {

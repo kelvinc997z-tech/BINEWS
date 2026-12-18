@@ -14,12 +14,13 @@ from otc45 import verify
 from produce import HOST, ROOT, oauth
 
 PATH = HOST + "/api/production/library/" + IDENTIFIER
+VARIANT = "wordmarks-without-plates"
 
 
 def retrieve():
     req = Request(PATH + "?media=1", headers={"Authorization":"Bearer "+oauth(),"User-Agent":"curl/8.14.1"})
     with urlopen(req, timeout=30) as response:
-        return response.read(), int(response.headers["X-Draft-Revision"])
+        return response.read(), int(response.headers["X-Draft-Revision"]), response.headers.get("X-Draft-Variant")
 
 
 def score(path):
@@ -62,8 +63,8 @@ def patch_audio(source, music, mixed):
 
 
 def main():
-    draft, revision = retrieve()
-    if revision > 0:
+    draft, revision, variant = retrieve()
+    if variant == VARIANT:
         print("The revised brand draft is already stored.")
         return
     directory = ROOT / "renderer"
@@ -71,8 +72,12 @@ def main():
         scratch = Path(temp)
         source, music, output = (scratch / f for f in ("original.mp4", "promo.wav", "revised.mp4"))
         source.write_bytes(draft)
-        score(music)
-        patch_audio(source,music,directory/"public/brand60/mix.wav")
+        mixed=directory/"public/brand60/mix.wav"
+        if revision == 0:
+            score(music)
+            patch_audio(source,music,mixed)
+        else:
+            subprocess.run(["ffmpeg","-v","error","-y","-i",str(source),"-map","0:a","-vn","-ar","48000","-t","60",str(mixed)],check=True)
         subprocess.run(["npm","ci","--no-audit","--no-fund"],cwd=directory,check=True)
         subprocess.run(["npx","--no-install","remotion","render","brand60.tsx","BlackIntelliSense60",str(output),
                         "--gl=swangle","--codec=h264","--pixel-format=yuv420p","--concurrency=3",
@@ -81,7 +86,7 @@ def main():
         revised=output.read_bytes()
         req=Request(PATH,data=revised,method="PUT",headers={
             "Authorization":"Bearer "+oauth(),"User-Agent":"curl/8.14.1",
-            "Content-Type":"video/mp4","X-Draft-Revision":str(revision),
+            "Content-Type":"video/mp4","X-Draft-Revision":str(revision),"X-Draft-Variant":VARIANT,
         })
         try:
             with urlopen(req,timeout=45) as response:
@@ -89,8 +94,8 @@ def main():
                     raise SystemExit("The Worker did not accept the updated draft.")
         except HTTPError as error:
             raise SystemExit(f"Draft replacement returned HTTP {error.code}.") from None
-        stored, current=retrieve()
-        if stored!=revised or current!=revision+1:
+        stored, current, stored_variant=retrieve()
+        if stored!=revised or current!=revision+1 or stored_variant!=VARIANT:
             raise SystemExit("Stored MP4 verification failed.")
         print("Verified the revised 60-second brand video in its original private library entry.")
 

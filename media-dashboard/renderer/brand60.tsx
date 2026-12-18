@@ -67,25 +67,26 @@ function Scene({index}:{index:number}) {
   const frame=useCurrentFrame();
   const shot=shots[index];
   const end=index===7;
+  const branded=shot.mark!==null;
   const opacity=interpolate(frame,[0,10],[.1,1],{extrapolateRight:'clamp'});
-  return <AbsoluteFill style={{background:end?'#08090b':'#f4f4f2',color:end?'#f4f4f2':'#0b0d12',padding:end?'0 96px':'196px 92px',fontFamily:'Arial,sans-serif',justifyContent:end?'center':undefined}}>
-    {!end&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',paddingBottom:22,borderBottom:'2px solid #272c34'}}>
+  return <AbsoluteFill style={{background:end?'#08090b':branded?'#17212b':'#f4f4f2',color:end||branded?'#f4f4f2':'#0b0d12',padding:end?'0 96px':'196px 92px',fontFamily:'Arial,sans-serif',justifyContent:end?'center':undefined}}>
+    {!end&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',paddingBottom:22,borderBottom:branded?'2px solid #73818d':'2px solid #272c34'}}>
       <Img src={staticFile('brand60/brand.png')} style={{width:76,height:76,objectFit:'contain'}}/>
       <span style={{fontSize:23,fontWeight:800,letterSpacing:'.085em'}}>{shot.key}</span>
     </div>}
     <div style={{marginTop:end?0:47,fontSize:end?112:93,lineHeight:.96,fontWeight:900,letterSpacing:'-.065em',opacity}}>
       {shot.title.map(line=><div key={line}>{line}</div>)}
-      {(index===1 || index===4) && shot.mark && <div style={{display:'table',padding:'13px 22px',marginTop:index===4?4:24,background:'#0b1018',borderRadius:8}}>
+      {(index===1 || index===4) && shot.mark && <div style={{display:'table',marginTop:index===4?4:24}}>
         <Img src={staticFile('brand60/'+shot.mark+'.webp')} style={{height:index===4?100:71,width:'auto',display:'block'}}/>
       </div>}
     </div>
     {!end&&<div style={{position:'absolute',left:92,top:625,width:896,height:630,background:'radial-gradient(ellipse at 48% 37%,#32404e,#111620 74%)'}}>
       <Stage index={index} frame={frame} frames={shot.seconds*30}/>
-      {shot.mark&&index!==1&&index!==4&&<div style={{position:'absolute',left:28,bottom:24,borderRadius:5,padding:'8px 12px',background:'#10151c'}}>
+      {shot.mark&&index!==1&&index!==4&&<div style={{position:'absolute',left:32,bottom:29}}>
         <Img src={staticFile('brand60/'+shot.mark+'.webp')} style={{height:46,width:'auto',display:'block'}}/>
       </div>}
     </div>}
-    <div style={end?{fontSize:37,color:accent,marginTop:58,fontWeight:700}:{position:'absolute',top:1310,left:92,right:96,borderTop:'2px solid #292d35',paddingTop:24,fontSize:41,fontWeight:700,lineHeight:1.2}}>
+    <div style={end?{fontSize:37,color:accent,marginTop:58,fontWeight:700}:{position:'absolute',top:1310,left:92,right:96,borderTop:branded?'2px solid #73818d':'2px solid #292d35',paddingTop:24,fontSize:41,fontWeight:700,lineHeight:1.2}}>
       {shot.text}
     </div>
   </AbsoluteFill>;
