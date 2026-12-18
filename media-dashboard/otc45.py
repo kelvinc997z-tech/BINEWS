@@ -15,10 +15,10 @@ IDENTIFIER = "45b1c9e6-06e4-4233-8a96-fa4f8ce5c540"
 SCRIPT = [
     (6, "A big crypto trade has two parts: agreeing on the price, and settling."),
     (6, "At an OTC desk, buyer and seller agree on size, price, and delivery."),
-    (7, "For the payment side, they might agree to use U S D C or Tether. Both aim to track the dollar."),
-    (7, "For example, the buyer sends U S D C, and the desk delivers the agreed crypto."),
+    (7, "They can settle in U S D C or Tether. Both aim to track the dollar."),
+    (7, "The buyer sends U S D C. The desk delivers the agreed crypto."),
     (7, "The ticker alone is not enough. Confirm the network, the receiving address, and the exact amount."),
-    (8, "Stablecoins can lose their peg, and a desk can fail to deliver. Know who holds the funds until settlement."),
+    (8, "Stablecoins can lose their peg. A desk can fail to deliver. Check who holds the funds."),
     (4, "Black IntelliSense."),
 ]
 
