@@ -109,6 +109,30 @@ def instagram(path, params=None, method="GET"):
                             stage="Instagram Graph API"))
 
 
+def collect_quota():
+    if os.environ.get("FORCE_QUOTA_REFRESH") != "true" and not dashboard("quota",data={"action":"check"})["refresh"]:
+        return
+    try:
+        token = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+        if not token:
+            raise RuntimeError("Secret ElevenLabs belum tersedia.")
+        plan = json.loads(fetch(
+            "https://api.elevenlabs.io/v1/user/subscription",
+            headers={"xi-api-key":token,"Accept":"application/json"},
+            stage="Kuota ElevenLabs",
+        ))
+        used, limit = plan["character_count"], plan["character_limit"]
+        reset = plan.get("next_character_count_reset_unix")
+        if any(type(value) is not int or value < 0 for value in (used, limit)):
+            raise RuntimeError("Format kuota ElevenLabs tidak valid.")
+        dashboard("quota",data={"action":"save","used":used,"limit":limit,
+                                "resetAt":reset*1000 if type(reset) is int and reset>0 else None})
+        print("Snapshot kuota ElevenLabs tersimpan.")
+    except (RuntimeError, ValueError, KeyError, TypeError) as error:
+        dashboard("quota",data={"action":"unavailable"})
+        raise SystemExit(str(error) if isinstance(error, RuntimeError) else "Respons kuota ElevenLabs tidak valid.") from None
+
+
 def collect_insights():
     if not dashboard("insights",data={"action":"check"})["refresh"]:
         print("Snapshot Instagram masih baru.")
@@ -167,6 +191,9 @@ def publish(job):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
+    if mode == "quota":
+        collect_quota()
+        raise SystemExit(0)
     if mode == "insights":
         if not os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip():
             raise SystemExit("Secret Instagram belum tersedia.")

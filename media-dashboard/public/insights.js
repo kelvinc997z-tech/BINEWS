@@ -85,9 +85,32 @@
     });
     panel.replaceChildren(grid);
   }
+  function renderQuota(quota) {
+    const snapshot=quota?.snapshot;
+    const status=byId('quota-status');
+    const values=byId('quota-values');
+    status.hidden=Boolean(snapshot&&!quota.unavailable);
+    values.hidden=!snapshot;
+    status.textContent=snapshot?'Data terakhir · pembaruan gagal'
+      :quota?.unavailable?'Kuota belum dapat dibaca dari ElevenLabs.':'Menunggu data kuota.';
+    if (!snapshot) return;
+    const {used,limit,resetAt}=snapshot;
+    byId('quota-left').textContent=number.format(Math.max(0,limit-used))+' kredit tersisa';
+    byId('quota-usage').textContent=number.format(used)+' / '+number.format(limit)+' terpakai';
+    const reset=new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'});
+    byId('quota-reset').textContent=resetAt?'Reset '+reset.format(resetAt)+' WIB':'Tanggal reset belum tersedia';
+    const progress=byId('quota-progress');
+    progress.hidden=limit<=0;
+    if (limit>0) {
+      progress.max=limit;
+      progress.value=Math.min(used,limit);
+    }
+  }
   window.loadInstagramInsights=async ()=>{
     try {
-      history=(await api('insights')).history;
+      const data=await api('insights');
+      history=data.history;
+      renderQuota(data.quota);
       const latest=history[0];
       byId('instagram-status').textContent=latest?'Snapshot '+dayLabel.format(latest.at):'Menunggu snapshot';
       byId('followers').textContent=latest?.followers!=null?number.format(latest.followers):'—';
@@ -98,7 +121,12 @@
       postList('top-posts',posts.filter(post=>post.views!==null).sort((a,b)=>b.views-a.views).slice(0,3),'Metrik tayangan belum tersedia.');
       growth();
       heatmap(posts);
-    } catch { byId('instagram-status').textContent='Data gagal dimuat'; }
+    } catch {
+      byId('instagram-status').textContent='Data gagal dimuat';
+      const status=byId('quota-status');
+      status.hidden=false;
+      status.textContent='Kuota gagal dimuat.';
+    }
   };
   function calendar() {
     const grid=byId('calendar-grid');

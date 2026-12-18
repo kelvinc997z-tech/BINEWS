@@ -26,6 +26,16 @@
   <main class="workspace">
     <header><div><p class="kicker">Black IntelliSense.</p><h1 id="page-heading">Ringkasan media</h1></div><a class="account" href="https://www.instagram.com/blackintellisense/" target="_blank" rel="noopener">@blackintellisense ↗</a></header>
     <div id="ringkasan" data-panel="ringkasan" hidden>
+      <section class="panel quota-bar" aria-labelledby="quota-heading">
+        <h2 id="quota-heading">Kuota ElevenLabs</h2>
+        <p id="quota-status" role="status">Memuat kuota…</p>
+        <div id="quota-values" class="quota-values" hidden>
+          <strong id="quota-left"></strong>
+          <span id="quota-usage"></span>
+          <span id="quota-reset"></span>
+          <progress id="quota-progress" aria-label="Pemakaian kuota ElevenLabs" hidden></progress>
+        </div>
+      </section>
       <section class="overview-metrics" aria-label="Ringkasan metrik">
         <article class="panel overview-account">
           <div class="section-head"><div><h2>Instagram</h2><small>@blackintellisense</small></div><small id="instagram-status">Memuat</small></div>

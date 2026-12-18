@@ -10,6 +10,7 @@ export class DraftVault extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, data BLOB NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS production (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS insight_snapshots (day TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS dashboard_data (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS chunks (id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(id,seq))");
   }
   list() {
@@ -30,6 +31,20 @@ export class DraftVault extends DurableObject {
   }
   save(id, data) {
     this.sql.exec("INSERT INTO drafts (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data", id, data);
+  }
+  quota() {
+    return JSON.parse(this.sql.exec("SELECT value FROM dashboard_data WHERE key = 'elevenlabs-quota'").toArray()[0]?.value ?? 'null');
+  }
+  saveQuota(snapshot) {
+    return this.ctx.storage.transactionSync(() => {
+      const previous = this.quota();
+      const value = {
+        checkedAt:Date.now(),
+        snapshot:snapshot ? {...snapshot,at:Date.now()} : previous?.snapshot ?? null,
+        unavailable:!snapshot,
+      };
+      this.sql.exec("INSERT INTO dashboard_data(key,value) VALUES ('elevenlabs-quota',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",JSON.stringify(value));
+    });
   }
   latestInsights() {
     return this.insightsHistory(1)[0] ?? null;

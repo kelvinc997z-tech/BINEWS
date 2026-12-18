@@ -58,6 +58,25 @@ export const createWorker = getVault => {
     const automatic = url.pathname.startsWith('/api/production/');
     if (automatic) {
       if (!await allowedRunner(request)) return json({error:'Runner tidak diizinkan.'},401);
+      if (url.pathname === '/api/production/quota' && request.method === 'POST') {
+        const value = await request.json().catch(()=>null);
+        if (value?.action === 'check') {
+          const quota = await vault.quota();
+          return json({refresh:!quota || Date.now()-quota.checkedAt>=3600000});
+        }
+        if (value?.action === 'unavailable') {
+          await vault.saveQuota(null);
+          return json({ok:true});
+        }
+        const count = number => Number.isSafeInteger(number) && number>=0;
+        const resetAt = value?.resetAt ?? null;
+        if (value?.action !== 'save' || !count(value.used) || !count(value.limit) ||
+            (resetAt !== null && (!count(resetAt) || resetAt<1_000_000_000_000 || resetAt>8_640_000_000_000_000))) {
+          return json({error:'Data kuota tidak valid.'},400);
+        }
+        await vault.saveQuota({used:value.used,limit:value.limit,resetAt});
+        return json({ok:true});
+      }
       if (url.pathname === '/api/production/insights' && request.method === 'POST') {
         const data = await request.json().catch(()=>null);
         if (!data) return json({error:'Permintaan tidak valid.'},400);
@@ -134,7 +153,8 @@ export const createWorker = getVault => {
     if (url.pathname==='/api/logout' && request.method==='POST') return json({ok:true},200,{'Set-Cookie':cookie('',0,url.protocol==='https:')});
     if (!await signedIn(request,env)) return json({error:'Silakan masuk.'},401);
     if (url.pathname === '/api/insights' && request.method === 'GET') {
-      return json({history:await vault.insightsHistory()});
+      const [history, quota] = await Promise.all([vault.insightsHistory(),vault.quota()]);
+      return json({history,quota});
     }
     if (url.pathname === '/api/schedule' && request.method === 'GET') {
       const jobs = (await vault.jobs()).map(({lease,leaseUntil,...job}) => job);
