@@ -87,6 +87,7 @@ export const createWorker = getVault => {
         if (!data) return json({error:'Draf tidak tersedia.'},404);
         const response=video(request,{id},data,false);
         response.headers.set('X-Draft-Revision',String(item.revision ?? 0));
+        if (item.variant) response.headers.set('X-Draft-Variant',item.variant);
         return response;
       }
       if (libraryImport && request.method==='PUT' && request.headers.has('X-Draft-Revision')) {
