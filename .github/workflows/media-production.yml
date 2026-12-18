@@ -5,10 +5,10 @@ on:
       mode:
         description: Pekerjaan yang akan diperiksa
         type: choice
-        options: [insights, quota, render, publish, otc45, otc45-cta, brand60, brand60-revise]
+        options: [insights, quota, render, publish, otc45, otc45-cta, brand60, brand60-revise, slot-status]
         default: insights
       draft_slot:
-        description: Jadwal sementara WIB untuk mode otc45, format YYYY-MM-DDTHH:MM
+        description: Slot WIB untuk mode otc45 atau slot-status, format YYYY-MM-DDTHH:MM
         type: string
   schedule:
     - cron: '*/5 * * * *'
@@ -172,3 +172,17 @@ jobs:
           fi
       - name: Revise official marks and promo sound in the private brand draft
         run: python3 media-dashboard/brand60_revision.py
+
+  slot-status:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'slot-status'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read publication slot status without processing the queue
+        env:
+          DRAFT_SLOT: ${{ inputs.draft_slot }}
+        run: python3 media-dashboard/slot_status.py

@@ -58,6 +58,13 @@ export const createWorker = getVault => {
     const automatic = url.pathname.startsWith('/api/production/');
     if (automatic) {
       if (!await allowedRunner(request)) return json({error:'Runner tidak diizinkan.'},401);
+      if (url.pathname==='/api/production/slot-status' && request.method==='GET') {
+        const raw=url.searchParams.get('at') ?? '';
+        const timestamp=Number(raw);
+        if (!/^\d{13}$/.test(raw) || !Number.isSafeInteger(timestamp)) return json({error:'Slot tidak valid.'},400);
+        return json({counts:await vault.slotStatus(timestamp)});
+      }
+
       if (url.pathname === '/api/production/otc45-cta' && ['GET','PUT'].includes(request.method)) {
         const id='45b1c9e6-06e4-4233-8a96-fa4f8ce5c540';
         const job=await vault.get(id);

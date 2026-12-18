@@ -63,6 +63,10 @@ export class DraftVault extends DurableObject {
   get(id) {
     return JSON.parse(this.sql.exec("SELECT value FROM production WHERE id = ?", id).toArray()[0]?.value ?? 'null');
   }
+  slotStatus(timestamp) {
+    const rows=this.sql.exec("SELECT json_extract(value,'$.state') AS state, count(*) AS total FROM production WHERE json_extract(value,'$.schedule')=? GROUP BY state",timestamp);
+    return Object.fromEntries(rows.toArray().map(row=>[row.state,row.total]));
+  }
   jobs() {
     return this.sql.exec("SELECT value FROM production ORDER BY rowid DESC LIMIT 100").toArray().map(row => JSON.parse(row.value));
   }
