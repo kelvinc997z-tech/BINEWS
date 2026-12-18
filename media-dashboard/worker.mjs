@@ -1,5 +1,6 @@
 import {DurableObject} from 'cloudflare:workers';
 import {createWorker} from './application.mjs';
+import {publishReel} from './publish.mjs';
 
 const chunkSize = 512_000;
 
@@ -108,22 +109,55 @@ export class DraftVault extends DurableObject {
       return job;
     });
   }
-  decision(id, action, schedule) {
-    return this.ctx.storage.transactionSync(() => {
+  async decision(id, action, schedule) {
+    const changed = this.ctx.storage.transactionSync(() => {
       const job = this.get(id);
       if (!job) return false;
       if (action === 'approve' && job.state === 'review' && job.schedule > Date.now()) job.state = 'approved';
       else if (action === 'cancel' && ['queued','review','approved'].includes(job.state)) job.state = 'canceled';
       else if (action === 'retry' && job.state === 'render_failed') job.state = 'queued';
       else if (action === 'reschedule' && Number.isFinite(schedule) && schedule > Date.now() &&
-               ['queued','review','approved','render_failed'].includes(job.state)) {
+               (['queued','review','approved','render_failed'].includes(job.state) || job.missedSchedule)) {
         job.schedule = schedule;
-        if (job.state === 'approved') job.state = 'review';
+        if (job.state === 'approved' || job.missedSchedule) job.state = 'review';
+        if (job.missedSchedule) {
+          delete job.missedSchedule;
+          delete job.detail;
+        }
       }
       else return false;
       this.write(job);
       return true;
     });
+    if (changed) await this.armPublication();
+    return changed;
+  }
+  async armPublication() {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      const {next} = this.sql.exec(`SELECT min(CASE json_extract(value,'$.state')
+        WHEN 'approved' THEN json_extract(value,'$.schedule')
+        ELSE json_extract(value,'$.leaseUntil') + 1 END) AS next
+        FROM production WHERE json_extract(value,'$.state') IN ('approved','publishing')`).one();
+      const current = await this.ctx.storage.getAlarm();
+      if (next === null) {
+        if (current !== null) await this.ctx.storage.deleteAlarm();
+      } else if (current === null || current > Math.max(next,Date.now())) {
+        await this.ctx.storage.setAlarm(Math.max(next,Date.now()));
+      }
+    });
+  }
+  async alarm() {
+    const job = this.claim('publish');
+    await this.armPublication();
+    if (!job) return;
+    try {
+      const mediaId = await publishReel(job,this.env);
+      this.updateJob(job.id,job.lease,'published',mediaId);
+    } catch (error) {
+      this.updateJob(job.id,job.lease,'publish_review',String(error?.message ?? 'Publikasi perlu diperiksa.').slice(0,250));
+    } finally {
+      await this.armPublication();
+    }
   }
   claim(kind) {
     return this.ctx.storage.transactionSync(() => {
@@ -132,6 +166,13 @@ export class DraftVault extends DurableObject {
       if (kind === 'publish') {
         for (const job of candidates.filter(entry => entry.state === 'publishing' && entry.leaseUntil < now)) {
           job.state = 'publish_review';
+          job.detail = 'Instagram belum mengonfirmasi publikasi. Periksa akun sebelum mencoba lagi.';
+          this.write(job);
+        }
+        for (const job of candidates.filter(entry => entry.state === 'approved' && entry.schedule < now - 5 * 60_000)) {
+          job.state = 'publish_review';
+          job.missedSchedule = true;
+          job.detail = 'Jadwal terlewat. Pilih waktu baru dan setujui ulang.';
           this.write(job);
         }
       }
@@ -228,4 +269,10 @@ export class DraftVault extends DurableObject {
   }
 }
 
-export default createWorker(env => env.DRAFT_VAULT.getByName('private-reels-v1'));
+const getVault = env => env.DRAFT_VAULT.getByName('private-reels-v1');
+export default {
+  ...createWorker(getVault),
+  async scheduled(_event, env) {
+    await getVault(env).armPublication();
+  },
+};

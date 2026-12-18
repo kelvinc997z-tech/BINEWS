@@ -5,7 +5,7 @@ on:
       mode:
         description: Pekerjaan yang akan diperiksa
         type: choice
-        options: [insights, quota, render, publish, otc45, otc45-cta, brand60, brand60-revise, slot-status]
+        options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, slot-status]
         default: insights
       draft_slot:
         description: Slot WIB untuk mode otc45 atau slot-status, format YYYY-MM-DDTHH:MM
@@ -16,22 +16,6 @@ permissions:
   contents: read
   id-token: write
 jobs:
-  publish:
-    concurrency:
-      group: black-intellisense-media-publish
-      cancel-in-progress: false
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'publish')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: BINEWS
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Publish one due, approved Reel
-        env:
-          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-        run: python3 media-dashboard/produce.py publish
   render:
     concurrency:
       group: black-intellisense-media-render

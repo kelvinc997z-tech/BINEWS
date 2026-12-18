@@ -18,7 +18,7 @@ const scheduleStatus = byId('schedule-status');
 const formatDate = new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'});
 const labels = {
   queued:'Menunggu render',rendering:'Sedang dirender',render_failed:'Render gagal',review:'Siap ditinjau',
-  approved:'Disetujui',publishing:'Sedang diproses Instagram',published:'Terbit',
+  approved:'Dijadwalkan',publishing:'Sedang diproses Instagram',published:'Terbit',
   publish_review:'Perlu pemeriksaan manual',canceled:'Dibatalkan',
 };
 function showPlayer(reel) {
@@ -245,7 +245,7 @@ async function showSchedule() {
     if (job.state==='review' && job.schedule>Date.now()) actions.append(scheduleButton('Setujui publikasi',()=>decision(job,'approve')));
     if (['queued','review','approved'].includes(job.state)) actions.append(scheduleButton('Batalkan',()=>decision(job,'cancel')));
     if (job.state==='render_failed') actions.append(scheduleButton('Ulangi render',()=>decision(job,'retry')));
-    if (['queued','review','approved','render_failed'].includes(job.state)) {
+    if (['queued','review','approved','render_failed'].includes(job.state) || job.missedSchedule) {
       actions.append(scheduleButton('Ubah jadwal',()=>{
         const editor=element('div','','job-actions');
         const field=document.createElement('input');

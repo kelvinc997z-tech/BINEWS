@@ -201,29 +201,6 @@ def collect_insights():
     print(f"Snapshot Instagram diperbarui: {len(posts)} Reel.")
 
 
-def publish(job):
-    account = instagram(ACCOUNT, {"fields":"id,username"})
-    if account.get("id") != ACCOUNT or account.get("username","").lower() != "blackintellisense":
-        raise RuntimeError("Akun Instagram tidak cocok dengan Black IntelliSense.")
-    container = instagram(ACCOUNT+"/media",{
-        "media_type":"REELS","video_url":job["videoUrl"],"caption":job["caption"],
-    },method="POST")["id"]
-    for _ in range(28):
-        status = instagram(container,{"fields":"status_code"}).get("status_code")
-        if status == "FINISHED":
-            break
-        if status in {"ERROR","EXPIRED","PUBLISHED"}:
-            raise RuntimeError("Kontainer Meta memerlukan pemeriksaan manual: "+status)
-        time.sleep(10)
-    else:
-        raise RuntimeError("Meta belum menyelesaikan pemrosesan kontainer.")
-    result = instagram(ACCOUNT+"/media_publish",{"creation_id":container},method="POST")
-    if not str(result.get("id","")).isdigit():
-        raise RuntimeError("Meta belum mengonfirmasi publikasi.")
-    dashboard(job["id"],data={"state":"published","detail":str(result["id"])},lease=job["lease"])
-    print("Instagram mengonfirmasi publikasi terjadwal.")
-
-
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "quota":
@@ -234,15 +211,15 @@ if __name__ == "__main__":
             raise SystemExit("Secret Instagram belum tersedia.")
         collect_insights()
         raise SystemExit(0)
-    if mode not in {"render","publish"}:
+    if mode != "render":
         raise SystemExit("Mode tidak dikenal.")
     job = dashboard("claim?kind="+mode)["job"]
     if job:
         try:
-            (render if mode=="render" else publish)(job)
+            render(job)
         except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
             detail = str(error)[:250] if isinstance(error, RuntimeError) else type(error).__name__
-            state = "render_failed" if mode=="render" else "publish_review"
+            state = "render_failed"
             dashboard(job["id"],data={"state":state,"detail":detail},lease=job["lease"])
             raise SystemExit(detail)
     else:

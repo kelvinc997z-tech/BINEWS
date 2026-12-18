@@ -66,19 +66,25 @@ bootstrap = not existing and not password
 if bootstrap:
     password = secrets.token_urlsafe(25)
     session = secrets.token_hex(32)
+instagram_token = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()
+if not instagram_token:
+    raise SystemExit("INSTAGRAM_ACCESS_TOKEN is missing from environment BINEWS.")
+worker_secrets = {"INSTAGRAM_ACCESS_TOKEN": instagram_token}
+temp = Path(os.environ["RUNNER_TEMP"])
 if password:
     if len(password) < 16 or len(session) < 32:
         raise SystemExit("Media password must be at least 16 characters and session key at least 32.")
-    temp = Path(os.environ["RUNNER_TEMP"])
-    path = temp / "media-secrets.json"
-    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
-        json.dump({"ADMIN_USERNAME": "admin", "ADMIN_PASSWORD": password, "SESSION_KEY": session}, file)
+    worker_secrets.update(ADMIN_USERNAME="admin", ADMIN_PASSWORD=password, SESSION_KEY=session)
     if bootstrap:
         subprocess.run([
             "openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", "bootstrap-public.pem",
             "-pkeyopt", "rsa_padding_mode:oaep", "-pkeyopt", "rsa_oaep_md:sha256",
             "-out", str(temp / "media-login.enc"),
         ], input=json.dumps({"username": "admin", "password": password}).encode(), check=True)
+
+path = temp / "media-secrets.json"
+with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
+    json.dump(worker_secrets, file)
 
 with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as github_env:
     github_env.write("CLOUDFLARE_ACCOUNT_ID=" + account + "\n")

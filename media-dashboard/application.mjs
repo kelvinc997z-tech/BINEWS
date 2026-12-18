@@ -14,7 +14,7 @@ function same(left, right) {
   for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
   return diff === 0;
 }
-async function sign(value, key) {
+export async function sign(value, key) {
   const secret = await crypto.subtle.importKey('raw', encoder.encode(key), {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', secret, encoder.encode(value)));
 }
@@ -195,12 +195,8 @@ export const createWorker = getVault => {
       }
       if (url.pathname === '/api/production/claim'  && request.method === 'POST') {
         const kind = url.searchParams.get('kind');
-        if (!['render','publish'].includes(kind)) return json({error:'Jenis pekerjaan tidak valid.'},400);
+        if (kind !== 'render') return json({error:'Jenis pekerjaan tidak valid.'},400);
         const job = await vault.claim(kind);
-        if (job && kind === 'publish') {
-          const ticket = await sign('publish:'+job.id+':'+job.lease, env.SESSION_KEY);
-          job.videoUrl = url.origin + '/api/instagram-media/' + job.id + '?ticket=' + ticket;
-        }
         return json({job});
       }
       const match = /^\/api\/production\/([a-f0-9-]{36})$/.exec(url.pathname);
