@@ -24,7 +24,7 @@
     <button type="button" id="logout">Keluar <span aria-hidden="true">↗</span></button>
   </aside>
   <main class="workspace">
-    <header><div><p class="kicker">Black IntelliSense.</p><h1 id="page-heading">Ringkasan media</h1></div><a class="account" href="https://www.instagram.com/blackintellisense/" target="_blank" rel="noopener">@blackintellisense ↗</a></header>
+    <header><div><p class="kicker">Black IntelliSense.</p><h1 id="page-heading">Ringkasan media</h1></div><div class="workspace-actions"><a class="account" href="https://www.instagram.com/blackintellisense/" target="_blank" rel="noopener">@blackintellisense ↗</a><button type="button" id="open-notifications" class="plain-button" aria-haspopup="dialog">Notifikasi <span id="notification-count" hidden></span></button></div></header>
     <div id="ringkasan" data-panel="ringkasan" hidden>
       <section class="panel quota-bar" aria-labelledby="quota-heading">
         <h2 id="quota-heading">Kuota ElevenLabs</h2>
@@ -104,6 +104,12 @@
     <button type="submit">Simpan untuk tinjauan</button>
     <p id="reel-schedule-error" role="alert" hidden></p>
   </form>
+</dialog>
+<dialog id="notifications-dialog" aria-labelledby="notifications-heading">
+  <header><h2 id="notifications-heading">Notifikasi</h2><button class="plain-button" id="close-notifications" type="button" aria-label="Tutup notifikasi">×</button></header>
+  <p id="notifications-status" role="status"></p>
+  <ol id="notifications-list"></ol>
+  <button type="button" id="read-notifications" class="plain-button" disabled>Tandai sudah dibaca</button>
 </dialog>
 <noscript>Aktifkan JavaScript untuk membuka dashboard media.</noscript>
 </body></html>

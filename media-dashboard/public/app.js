@@ -4,6 +4,8 @@ const player = byId('player');
 const video = player.querySelector('video');
 const reelSchedule = byId('reel-schedule');
 const reelScheduleForm = byId('reel-schedule-form');
+const notificationsDialog = byId('notifications-dialog');
+let latestNotification = 0;
 let reels = [];
 let scheduleSignature;
 let scheduleRequest = 0;
@@ -205,8 +207,9 @@ function scheduleRefresh(delay) {
 
 async function showSchedule() {
   const requestId=++scheduleRequest;
-  const {jobs} = await api('schedule');
+  const {jobs,notifications} = await api('schedule');
   if (requestId!==scheduleRequest || byId('dashboard').hidden) return;
+  if (notifications) showNotifications(notifications);
   const active=jobs.some(job=>['queued','rendering','approved','publishing'].includes(job.state));
   scheduleRefresh(active ? 30_000 : 120_000);
   if (previewId && !previewOpened && !player.open) {
@@ -278,4 +281,52 @@ scheduleForm.addEventListener('submit', async event=>{
     await showSchedule();
   } catch (error) {scheduleStatus.textContent=error.message;}
   finally {button.disabled=false;}
+});
+
+const notificationLabels = {
+  review:'Menunggu persetujuan',
+  approved:'Sudah dijadwalkan',
+  published:'Sudah terbit di Instagram',
+  publish_review:'Publikasi perlu diperiksa',
+};
+
+function showNotifications({items,unread}) {
+  const count=byId('notification-count');
+  count.hidden=!unread;
+  count.textContent=unread ? String(unread) : '';
+  byId('open-notifications').setAttribute('aria-label',unread ? 'Notifikasi, '+unread+' belum dibaca' : 'Notifikasi');
+  latestNotification=items[0]?.id ?? 0;
+  byId('read-notifications').disabled=!unread;
+  if (!notificationsDialog.open) return;
+  byId('notifications-status').textContent=items.length ? '' : 'Belum ada notifikasi.';
+  byId('notifications-list').replaceChildren(...items.map(item=>{
+    const row=element('li','','notification-item');
+    row.classList.toggle('unread',!item.seen);
+    const link=element('button',item.title,'notification-link');
+    link.type='button';
+    link.addEventListener('click',()=>{
+      notificationsDialog.close();
+      history.pushState(null,'','#jadwal');
+      updateNavigation();
+      byId('job-'+item.jobId)?.focus();
+    });
+    row.append(element('strong',notificationLabels[item.state] ?? item.state),link,
+      element('small',(item.state==='approved'?'Tayang '+formatDate.format(item.scheduled):formatDate.format(item.created))+' WIB'));
+    return row;
+  }));
+}
+
+byId('open-notifications').addEventListener('click',async()=>{
+  notificationsDialog.showModal();
+  byId('notifications-status').textContent='Memuat…';
+  try { showNotifications(await api('notifications')); }
+  catch (error) { byId('notifications-status').textContent=error.message; }
+});
+byId('close-notifications').addEventListener('click',()=>notificationsDialog.close());
+byId('read-notifications').addEventListener('click',async()=>{
+  if (!latestNotification) return;
+  try {
+    showNotifications(await api('notifications/read',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({upTo:latestNotification})}));
+  } catch (error) { byId('notifications-status').textContent=error.message; }
 });

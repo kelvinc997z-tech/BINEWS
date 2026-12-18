@@ -333,3 +333,17 @@ textarea:focus-visible, select:focus-visible { outline: 2px solid #eef4ff; outli
   .reel:has(.reel-actions) { grid-template-columns:35px minmax(0,1fr); }
   .reel-actions { grid-column:2; justify-content:flex-start; }
 }
+
+.workspace-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#notification-count { display:inline-grid; place-items:center; margin-left:5px; min-width:19px; height:19px; padding:0 4px; border-radius:99px; background:var(--highlight); color:#071418; font-size:.72rem; font-weight:760; }
+#notifications-dialog { max-height:80dvh; }
+#notifications-status { margin:5px 0; color:var(--muted); }
+#notifications-status:empty { display:none; }
+#notifications-list { margin-top:0; max-height:49dvh; overflow:auto; }
+.notification-item { padding:10px 8px; }
+.notification-item.unread { border-left:2px solid var(--highlight); background:#38d9f510; }
+.notification-item strong { display:block; color:var(--accent); font-size:.86rem; }
+.notification-link { display:block; text-align:left; border:0; background:none; color:inherit; padding:4px 0 0; }
+.notification-link:hover { text-decoration:underline; }
+#read-notifications { margin-top:11px; }
+#read-notifications:disabled { opacity:.55; cursor:default; }

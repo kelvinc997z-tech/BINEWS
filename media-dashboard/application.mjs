@@ -250,9 +250,17 @@ export const createWorker = getVault => {
       const [history, quota] = await Promise.all([vault.insightsHistory(),vault.quota()]);
       return json({history,quota});
     }
+    if (url.pathname === '/api/notifications' && request.method === 'GET') return json(await vault.notifications());
+    if (url.pathname === '/api/notifications/read' && request.method === 'POST') {
+      const value=await request.json().catch(()=>null);
+      if (!Number.isSafeInteger(value?.upTo) || value.upTo<=0) return json({error:'Notifikasi tidak valid.'},400);
+      await vault.markNotifications(value.upTo);
+      return json(await vault.notifications());
+    }
     if (url.pathname === '/api/schedule' && request.method === 'GET') {
-      const jobs = (await vault.jobs()).map(({lease,leaseUntil,...job}) => job);
-      return json({jobs});
+      const [queue,notifications]=await Promise.all([vault.jobs(),vault.notifications()]);
+      const jobs=queue.map(({lease,leaseUntil,...job})=>job);
+      return json({jobs,notifications});
     }
     if (url.pathname === '/api/schedule' && request.method === 'POST') {
       const raw = await request.text();

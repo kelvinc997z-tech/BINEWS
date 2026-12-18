@@ -11,6 +11,7 @@ export class DraftVault extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS production (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS insight_snapshots (day TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS dashboard_data (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY, job_id TEXT NOT NULL, title TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL, scheduled INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS library_imports (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS chunks (id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(id,seq))");
   }
@@ -70,13 +71,29 @@ export class DraftVault extends DurableObject {
   jobs() {
     return this.sql.exec("SELECT value FROM production ORDER BY rowid DESC LIMIT 100").toArray().map(row => JSON.parse(row.value));
   }
+  notifications() {
+    const rows=this.sql.exec("SELECT id,job_id AS jobId,title,state,created,scheduled,seen FROM notifications ORDER BY id DESC LIMIT 30").toArray();
+    const unread=this.sql.exec("SELECT count(*) AS total FROM notifications WHERE seen=0").one().total;
+    return {items:rows,unread};
+  }
+  markNotifications(upTo) {
+    this.sql.exec("UPDATE notifications SET seen=1 WHERE seen=0 AND id<=?",upTo);
+  }
   write(job) {
+    const notifyStates=['review','approved','published','publish_review'];
+    const notify=notifyStates.includes(job.state) && this.get(job.id)?.state!==job.state;
     this.sql.exec("INSERT INTO production (id,value) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value", job.id, JSON.stringify(job));
+    if (notify) {
+      this.sql.exec("INSERT INTO notifications(job_id,title,state,created,scheduled) VALUES (?,?,?,?,?)",job.id,job.title,job.state,Date.now(),job.schedule);
+      this.sql.exec("DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 150)");
+    }
   }
   add(input) {
-    const job = {...input,id:crypto.randomUUID(), state:input.media ? 'review' : 'queued', created:Date.now()};
-    this.write(job);
-    return job;
+    return this.ctx.storage.transactionSync(() => {
+      const job={...input,id:crypto.randomUUID(),state:input.media?'review':'queued',created:Date.now()};
+      this.write(job);
+      return job;
+    });
   }
   decision(id, action, schedule) {
     return this.ctx.storage.transactionSync(() => {
