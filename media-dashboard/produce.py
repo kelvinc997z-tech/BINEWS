@@ -133,8 +133,42 @@ def collect_quota():
         raise SystemExit(str(error) if isinstance(error, RuntimeError) else "Respons kuota ElevenLabs tidak valid.") from None
 
 
+def audience_breakdown():
+    until = int(time.time())
+    since = until - 28 * 86400
+    categories = {"FOLLOWER":"followers", "FOLLOWERS":"followers",
+                  "NON_FOLLOWER":"non_followers", "NON_FOLLOWERS":"non_followers",
+                  "UNKNOWN":"unknown", "UNSPECIFIED":"unknown"}
+    for metric in ("reach", "views"):
+        try:
+            response = instagram(ACCOUNT+"/insights",{
+                "metric":metric,"period":"day","metric_type":"total_value",
+                "breakdown":"follow_type","since":since,"until":until,
+            })
+            metrics = response.get("data", [])
+            row = next((entry for entry in metrics if entry.get("name")==metric), {})
+            breakdowns = row.get("total_value", {}).get("breakdowns", [])
+            for breakdown in breakdowns:
+                if breakdown.get("dimension_keys") != ["follow_type"]:
+                    continue
+                counts = {}
+                for result in breakdown.get("results", []):
+                    dimensions = result.get("dimension_values", [])
+                    key = categories.get(str(dimensions[0]).upper()) if len(dimensions)==1 else None
+                    value = result.get("value")
+                    if key and type(value) is int and value>=0:
+                        counts[key] = counts.get(key,0)+value
+                if "followers" in counts or "non_followers" in counts:
+                    print(f"Instagram Insights menyediakan {metric} dengan breakdown status pengikut.")
+                    return {"metric":metric,"since":since*1000,"until":until*1000,"counts":counts}
+            print(f"Instagram Insights {metric}: breakdown status pengikut kosong.")
+        except RuntimeError as error:
+            print(f"Breakdown {metric} tidak tersedia: {error}")
+    return None
+
+
 def collect_insights():
-    if not dashboard("insights",data={"action":"check"})["refresh"]:
+    if os.environ.get("FORCE_INSIGHTS_REFRESH") != "true" and not dashboard("insights",data={"action":"check"})["refresh"]:
         print("Snapshot Instagram masih baru.")
         return
     account = instagram(ACCOUNT, {"fields":"id,username,followers_count"})
@@ -162,6 +196,7 @@ def collect_insights():
             break
     dashboard("insights",data={
         "action":"save","username":account["username"],"followers":account.get("followers_count"),"posts":posts,
+        "audience":audience_breakdown(),
     })
     print(f"Snapshot Instagram diperbarui: {len(posts)} Reel.")
 

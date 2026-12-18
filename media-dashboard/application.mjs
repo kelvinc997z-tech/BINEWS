@@ -96,7 +96,17 @@ export const createWorker = getVault => {
           views:count(post.views), permalink:safeUrl(post.permalink,['instagram.com']),
           thumbnail:safeUrl(post.thumbnail,['cdninstagram.com','fbcdn.net']),
         }));
-        await vault.saveInsights({at:Date.now(),followers:count(data.followers),posts});
+        const audience = data.audience;
+        const counts = Object.fromEntries(['followers','non_followers','unknown'].flatMap(key=>{
+          const value = count(audience?.counts?.[key]);
+          return value===null ? [] : [[key,value]];
+        }));
+        const validAudience = ['reach','views'].includes(audience?.metric) &&
+          Number.isSafeInteger(audience?.since) && Number.isSafeInteger(audience?.until) &&
+          audience.since>0 && audience.until>audience.since && audience.until<=Date.now()+60000 &&
+          ('followers' in counts || 'non_followers' in counts);
+        const breakdown = validAudience ? {metric:audience.metric,since:audience.since,until:audience.until,counts} : null;
+        await vault.saveInsights({at:Date.now(),followers:count(data.followers),posts,audience:breakdown});
         return json({ok:true});
       }
       if (url.pathname === '/api/production/claim'  && request.method === 'POST') {

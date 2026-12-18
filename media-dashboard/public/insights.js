@@ -85,6 +85,44 @@
     });
     panel.replaceChildren(grid);
   }
+  function renderAudience(data) {
+    const status=byId('audience-status');
+    const breakdown=byId('audience-breakdown');
+    const categories=[
+      ['followers','Pengikut','#38d9f5'],
+      ['non_followers','Bukan pengikut','#8d9dff'],
+      ['unknown','Tidak diketahui','#6e747f'],
+    ].filter(([key])=>Number.isSafeInteger(data?.counts?.[key])&&data.counts[key]>=0);
+    const total=categories.reduce((sum,[key])=>sum+data.counts[key],0);
+    breakdown.hidden=total===0;
+    status.hidden=total>0;
+    status.textContent=data?'Belum ada audiens terukur dalam periode ini.'
+      :'Instagram Insights belum menyediakan rincian audiens untuk akun ini.';
+    if (!total) return;
+    const unit=data.metric==='views'?'tayangan':'akun dijangkau';
+    const range=dayLabel.format(data.since)+'–'+dayLabel.format(data.until);
+    byId('audience-period').textContent='Status pengikut · '+range;
+    byId('audience-total').textContent=number.format(total);
+    byId('audience-metric').textContent=unit;
+    let cursor=0;
+    const segments=[];
+    const percent=new Intl.NumberFormat('id-ID',{style:'percent',maximumFractionDigits:1});
+    const legend=categories.map(([key,label,color])=>{
+      const value=data.counts[key];
+      const next=cursor+value/total*100;
+      if(value>0) segments.push(color+' '+cursor+'% '+next+'%');
+      cursor=next;
+      const line=element('li');
+      const swatch=element('span','','audience-swatch');
+      swatch.style.setProperty('--audience-color',color);
+      swatch.setAttribute('aria-hidden','true');
+      line.append(swatch,element('span',label),element('strong',percent.format(value/total)));
+      return line;
+    });
+    byId('audience-donut').style.setProperty('--audience-stops',segments.join(','));
+    byId('audience-legend').replaceChildren(...legend);
+  }
+
   function renderQuota(quota) {
     const snapshot=quota?.snapshot;
     const status=byId('quota-status');
@@ -112,6 +150,7 @@
       history=data.history;
       renderQuota(data.quota);
       const latest=history[0];
+      renderAudience(latest?.audience);
       byId('instagram-status').textContent=latest?'Snapshot '+dayLabel.format(latest.at):'Menunggu snapshot';
       byId('followers').textContent=latest?.followers!=null?number.format(latest.followers):'—';
       const total=latest?views(latest):null;
@@ -123,6 +162,9 @@
       heatmap(posts);
     } catch {
       byId('instagram-status').textContent='Data gagal dimuat';
+      const audienceStatus=byId('audience-status');
+      audienceStatus.hidden=false;
+      audienceStatus.textContent='Data audiens gagal dimuat.';
       const status=byId('quota-status');
       status.hidden=false;
       status.textContent='Kuota gagal dimuat.';

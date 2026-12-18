@@ -309,3 +309,16 @@ textarea:focus-visible, select:focus-visible { outline: 2px solid #eef4ff; outli
 .quota-values strong { color:var(--highlight); }
 .quota-values progress { flex:1 1 100px; min-width:85px; height:6px; accent-color:var(--highlight); }
 @media (max-width:600px) { .quota-values progress { flex-basis:100%; } }
+
+.overview-top { grid-column:auto; }
+.audience-breakdown { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:18px; }
+.audience-donut {
+  width:102px; height:102px; flex:none; padding:10px; border-radius:50%;
+  background:conic-gradient(var(--audience-stops,#242833 0% 100%));
+}
+.audience-donut > div { display:grid; height:100%; align-content:center; justify-items:center; border-radius:50%; background:#151920; }
+.audience-donut strong { font-size:1.17rem; }
+.audience-donut small { font-size:.65rem; }
+.audience-legend { flex:1 1 119px; margin:0; padding:0; list-style:none; }
+.audience-legend li { display:grid; grid-template-columns:7px 1fr auto; align-items:center; gap:6px; padding:6px 0; border-top:0; font-size:.78rem; }
+.audience-swatch { width:7px; height:7px; border-radius:50%; background:var(--audience-color); }

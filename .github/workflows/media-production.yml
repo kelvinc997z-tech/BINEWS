@@ -64,6 +64,7 @@ jobs:
         if: inputs.mode != 'quota'
         env:
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          FORCE_INSIGHTS_REFRESH: ${{ github.event_name == 'workflow_dispatch' }}
         run: python3 media-dashboard/produce.py insights
 
       - name: Refresh ElevenLabs quota when due
