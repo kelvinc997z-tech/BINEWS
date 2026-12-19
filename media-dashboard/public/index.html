@@ -78,7 +78,22 @@
       </div>
     </div>
     <section id="performa" data-panel="performa" class="metrics-grid" aria-label="Performa Instagram" hidden>
-      <article class="panel"><h2>Waktu tayang</h2><small>Rata-rata tayangan Reel menurut hari dan jam WIB</small><div id="posting-heatmap"></div></article>
+      <article class="panel">
+        <div class="section-head"><div><h2>Metrik Instagram</h2><small id="performance-sample">Menunggu snapshot Instagram Insights.</small></div></div>
+        <dl id="performance-metrics" class="performance-metrics"></dl>
+      </article>
+      <article class="panel">
+        <div class="section-head">
+          <div><h2>Performa waktu tayang</h2><small>Per hari dan interval 3 jam (WIB)</small></div>
+          <label><span class="sr-only">Metrik waktu tayang</span><select id="posting-metric"><option value="average">Rata-rata tayangan</option><option value="total">Total tayangan</option><option value="count">Jumlah Reel</option></select></label>
+        </div>
+        <div id="posting-heatmap"></div>
+        <p id="posting-slot" class="posting-note" role="status"></p>
+        <div class="section-head"><h2>Slot dengan performa tertinggi</h2></div>
+        <ol id="posting-rank" class="posting-rank"></ol>
+        <p class="posting-note">Peringkat berdasarkan Reel yang tersedia. Umur Reel dan jumlah sampel bisa memengaruhi perbandingan.</p>
+      </article>
+      <article class="panel"><h2>Performa per Reel</h2><div id="performance-reels" class="table-scroll"></div></article>
     </section>
     <div id="reel" data-panel="reel" class="grid library-tab" hidden>
       <section class="panel"><div class="section-head"><h2>Pustaka Reel</h2><label class="search-label"><span class="sr-only">Cari Reel</span><input id="search" type="search" placeholder="Cari Reel"></label></div><div id="reels"></div><p id="empty" hidden>Tidak ada Reel yang cocok.</p></section>

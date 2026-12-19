@@ -139,6 +139,7 @@ function openReelSchedule(reel) {
   reelScheduleForm.reset();
   reelScheduleForm.elements.media.value=reel.id;
   reelScheduleForm.elements.title.value=reel.title;
+  reelScheduleForm.elements.caption.value=reel.caption ?? '';
   reelScheduleForm.elements.schedule.min=new Date(Date.now()+7*3600000+60_000).toISOString().slice(0,16);
   byId('reel-schedule-title').textContent=reel.title;
   byId('reel-schedule-error').hidden=true;

@@ -120,7 +120,8 @@ export const createWorker = getVault => {
             request.headers.get('Content-Type')!=='video/mp4') return json({error:'Draf MP4 tidak valid.'},400);
         const data=await request.arrayBuffer();
         if (data.byteLength!==size || new TextDecoder().decode(data.slice(4,8))!=='ftyp') return json({error:'Format MP4 tidak valid.'},400);
-        const saved=await vault.importLibrary(libraryImport[1],{title:metadata.title.trim(),duration:metadata.duration,type:'Identitas merek'},data);
+        const saved=await vault.importLibrary(libraryImport[1],{title:metadata.title.trim(),duration:metadata.duration,type:metadata.type==='Edukasi'?'Edukasi':'Identitas merek',
+          caption:typeof metadata.caption==='string'?metadata.caption.trim().slice(0,2000):''},data);
         return json({saved},saved?201:409);
       }
       const draftImport = /^\/api\/production\/import\/([a-f0-9-]{36})$/.exec(url.pathname);
@@ -177,7 +178,10 @@ export const createWorker = getVault => {
         };
         const posts = data.posts.filter(post=>post && typeof post.id==='string' && /^\d+$/.test(post.id)).map(post=>({
           id:post.id, title:String(post.title ?? '').slice(0,110), published:Number(post.published)||0,
-          views:count(post.views), permalink:safeUrl(post.permalink,['instagram.com']),
+          views:count(post.views),
+          metrics:Object.fromEntries(['reach','likes','comments','saved','shares','total_interactions']
+            .map(key=>[key,count(post.metrics?.[key])])),
+          permalink:safeUrl(post.permalink,['instagram.com']),
           thumbnail:safeUrl(post.thumbnail,['cdninstagram.com','fbcdn.net']),
         }));
         const audience = data.audience;

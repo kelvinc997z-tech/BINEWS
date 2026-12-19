@@ -495,3 +495,26 @@ dialog, .growth-label, .audience-donut > div { background:var(--paper); color:va
 @media(prefers-reduced-transparency:reduce) {
   .workspace > .workspace-toolbar { background: var(--page); backdrop-filter:none; }
 }
+
+.performance-metrics {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:1px; margin:14px 0 0; padding:1px; background:var(--line); border-radius:9px; overflow:hidden;
+}
+.performance-metrics > div { padding:10px 12px; background:var(--paper); }
+.performance-metrics dt, .posting-note { color:var(--muted); font-size:.82rem; }
+.performance-metrics dd { margin:4px 0 0; font-size:1.35rem; font-weight:750; font-variant-numeric:tabular-nums; }
+.performance-metrics dd small { display:block; font-size:.72rem; font-weight:500; }
+#posting-metric { max-width:170px; padding:6px 8px; font-size:.83rem; }
+#posting-heatmap .heat-grid { gap:5px; margin-top:18px; }
+#posting-heatmap .heat-cell { border:0; min-height:clamp(21px,3.5vw,40px); }
+#posting-heatmap .heat-cell.unmeasured { background:var(--surface); }
+.posting-note { margin:10px 0 14px; }
+.posting-rank { margin-top:8px; }
+.posting-rank li { padding:7px 0; font-size:.85rem; }
+.posting-rank small { margin-top:2px; font-size:.76rem; }
+.table-scroll { margin-top:10px; overflow:auto; }
+.table-scroll table { width:100%; border-collapse:collapse; text-align:left; white-space:nowrap; font-size:.82rem; }
+.table-scroll th, .table-scroll td { padding:8px 10px; border-bottom:1px solid var(--line); }
+.table-scroll th { color:var(--muted); }
+.table-scroll td:first-child { min-width:150px; max-width:260px; white-space:normal; }
+.table-scroll td:nth-child(n+3) { text-align:right; font-variant-numeric:tabular-nums; }

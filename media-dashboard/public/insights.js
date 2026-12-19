@@ -58,32 +58,105 @@
       return bar;
     }),axis);
   }
+  const performanceFields=[
+    ['views','Tayangan'],['reach','Jangkauan'],['total_interactions','Interaksi'],
+    ['likes','Suka'],['comments','Komentar'],['saved','Simpan'],['shares','Bagikan'],
+  ];
+  const metricValue=(post,key)=>key==='views'?post.views:post.metrics?.[key];
+  const valueLabel=value=>Number.isFinite(value)?number.format(Math.round(value)):'—';
+
+  function renderPerformance(latest) {
+    const posts=latest?.posts??[];
+    byId('performance-sample').textContent=latest
+      ? 'Snapshot '+dayLabel.format(latest.at)+' · '+posts.length+' Reel terbaru'
+      : 'Menunggu snapshot Instagram Insights.';
+    const fields=[['Pengikut',latest?.followers,''],...performanceFields.map(([key,label])=>{
+      const values=posts.map(post=>metricValue(post,key)).filter(Number.isFinite);
+      return [label,values.length?values.reduce((sum,value)=>sum+value,0):null,
+        values.length?values.length+'/'+posts.length+' Reel dengan data':'Belum tersedia'];
+    })];
+    byId('performance-metrics').replaceChildren(...fields.map(([label,value,coverage])=>{
+      const card=element('div');
+      const amount=element('dd',valueLabel(value));
+      if (coverage) amount.append(element('small',coverage));
+      card.append(element('dt',label),amount);
+      return card;
+    }));
+    const container=byId('performance-reels');
+    if (!posts.length) {
+      container.replaceChildren(element('p','Belum ada Reel terbit yang terbaca.','empty-schedule'));
+      return;
+    }
+    const table=element('table');
+    const headings=table.createTHead().insertRow();
+    for(const label of ['Reel','Terbit (WIB)',...performanceFields.map(([,label])=>label)]) {
+      const heading=element('th',label);
+      heading.scope='col';
+      headings.append(heading);
+    }
+    const body=table.createTBody();
+    for(const post of posts) {
+      const row=body.insertRow();
+      const title=element(post.permalink?'a':'span',post.title);
+      if(post.permalink) {title.href=post.permalink;title.target='_blank';title.rel='noopener noreferrer';}
+      row.insertCell().append(title);
+      row.insertCell().textContent=post.published?dayLabel.format(post.published)+' '+time.format(post.published):'—';
+      for(const [key] of performanceFields) row.insertCell().textContent=valueLabel(metricValue(post,key));
+    }
+    container.replaceChildren(table);
+  }
+
   function heatmap(posts) {
     const panel=byId('posting-heatmap');
-    const samples=posts.filter(post=>post.views!==null&&post.published);
-    if (!samples.length) {panel.replaceChildren(element('p','Belum ada Reel dengan data tayangan.','empty-schedule'));return;}
-    const cells=Array.from({length:56},()=>[]);
-    for (const post of samples) {
+    const slotStatus=byId('posting-slot');
+    const rank=byId('posting-rank');
+    const metric=byId('posting-metric').value;
+    const cells=Array.from({length:56},()=>({count:0,measured:0,total:0}));
+    for (const post of posts.filter(post=>post.published)) {
       const date=wib(post.published);
-      cells[((date.getUTCDay()+6)%7)*8+Math.floor(date.getUTCHours()/3)].push(post.views);
+      const cell=cells[((date.getUTCDay()+6)%7)*8+Math.floor(date.getUTCHours()/3)];
+      cell.count++;
+      if (Number.isFinite(post.views)) {cell.measured++;cell.total+=post.views;}
     }
-    const averages=cells.map(values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null);
-    const maximum=Math.max(1,...averages.filter(value=>value!==null));
+    const values=cells.map(({count,measured,total})=>metric==='count'?(count||null):
+      measured?(metric==='total'?total:total/measured):null);
+    const maximum=Math.max(1,...values.filter(value=>value!==null));
+    const hour=value=>String(value).padStart(2,'0')+':00';
+    const slotLabel=index=>weekdays[Math.floor(index/8)]+' '+hour(index%8*3)+'–'+hour((index%8+1)*3);
+    const description=index=>{
+      const {count,measured,total}=cells[index];
+      if(!count) return 'Belum ada Reel';
+      if(!measured) return count+' Reel · Tayangan belum tersedia';
+      return count+' Reel · '+valueLabel(total)+' tayangan · '+valueLabel(total/measured)+' rata-rata ('+measured+' Reel terukur)';
+    };
+    const selectSlot=index=>{slotStatus.textContent=slotLabel(index)+' WIB · '+description(index);};
     const grid=element('div','','heat-grid');
     grid.append(element('span'));
-    for(let hour=0;hour<24;hour+=3) grid.append(element('small',String(hour).padStart(2,'0')));
+    for(let start=0;start<24;start+=3) grid.append(element('small',hour(start)));
     weekdays.forEach((day,index)=>{
       grid.append(element('small',day));
       for(let slot=0;slot<8;slot++){
-        const value=averages[index*8+slot];
-        const square=element('span','','heat-cell');
+        const cellIndex=index*8+slot;
+        const value=values[cellIndex];
+        const square=element('button','','heat-cell');
+        square.type='button';
+        square.classList.toggle('unmeasured',value===null);
         if(value!==null) square.style.setProperty('--heat',String(.25+.65*value/maximum));
-        square.title=day+' '+String(slot*3).padStart(2,'0')+':00 WIB · '+(value===null?'Tidak ada sampel':number.format(Math.round(value))+' tayangan rata-rata');
+        square.title=slotLabel(cellIndex)+' WIB · '+description(cellIndex);
         square.setAttribute('aria-label',square.title);
+        square.addEventListener('click',()=>selectSlot(cellIndex));
         grid.append(square);
       }
     });
     panel.replaceChildren(grid);
+    const ranked=values.map((value,index)=>({value,index})).filter(row=>row.value!==null)
+      .sort((a,b)=>b.value-a.value||cells[b.index].count-cells[a.index].count).slice(0,5);
+    slotStatus.textContent='Pilih slot untuk melihat jumlah Reel dan tayangannya.';
+    rank.replaceChildren(...(ranked.length?ranked.map(({index})=>{
+      const row=element('li');
+      row.append(element('strong',slotLabel(index)+' WIB'),element('small',description(index)));
+      return row;
+    }):[element('li','Data untuk metrik ini belum tersedia.')]));
   }
   function renderAudience(data) {
     const status=byId('audience-status');
@@ -159,6 +232,7 @@
       postList('recent-posts',posts.slice(0,6),'Belum ada Reel terbit yang terbaca.');
       postList('top-posts',posts.filter(post=>post.views!==null).sort((a,b)=>b.views-a.views).slice(0,3),'Metrik tayangan belum tersedia.');
       growth();
+      renderPerformance(latest);
       heatmap(posts);
     } catch {
       byId('instagram-status').textContent='Data gagal dimuat';
@@ -211,6 +285,7 @@
   byId('calendar-prev').addEventListener('click',()=>{month.setUTCMonth(month.getUTCMonth()-1);calendar();});
   byId('calendar-next').addEventListener('click',()=>{month.setUTCMonth(month.getUTCMonth()+1);calendar();});
   byId('calendar-today').addEventListener('click',()=>{month=thisMonth();calendar();});
+  byId('posting-metric').addEventListener('change',()=>heatmap(history[0]?.posts??[]));
   byId('growth-metric').addEventListener('change',growth);
   byId('refresh-insights').addEventListener('click',window.loadInstagramInsights);
   calendar();

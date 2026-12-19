@@ -37,9 +37,11 @@ for attempt in range(14):
         time.sleep(10)
 
 request("/api/media/otc", 401)
+request("/appearance.js", 200)
 path = Path(os.environ["RUNNER_TEMP"]) / "media-secrets.json"
 if path.exists():
     credentials = json.loads(path.read_text())
+if path.exists() and "ADMIN_PASSWORD" in credentials:
     request("/api/login", 200, {"username": credentials["ADMIN_USERNAME"], "password": credentials["ADMIN_PASSWORD"]})
     assert isinstance(json.loads(request("/api/library", 200))["reels"], list)
     request("/api/logout", 200, {})

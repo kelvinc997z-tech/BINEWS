@@ -182,15 +182,20 @@ def collect_insights():
     for entry in media["data"]:
         if entry.get("media_product_type") != "REELS":
             continue
-        try:
-            metrics = instagram(entry["id"]+"/insights",{"metric":"views"}).get("data", [])
-            views = next((row["values"][0]["value"] for row in metrics if row.get("name")=="views"),None)
-        except RuntimeError:
-            views = None
+        metrics = {}
+        for requested in ("views,reach,likes,comments,saved,shares,total_interactions", "views"):
+            try:
+                rows = instagram(entry["id"]+"/insights",{"metric":requested}).get("data", [])
+                metrics = {row["name"]:row["values"][0]["value"] for row in rows
+                           if row.get("values") and isinstance(row["values"][0].get("value"), int)}
+                break
+            except RuntimeError:
+                continue
         posts.append({
             "id":entry["id"],"title":(entry.get("caption") or "Instagram Reel").splitlines()[0][:110],
             "published":round(datetime.fromisoformat(entry["timestamp"]).timestamp()*1000),
-            "views":views,"permalink":entry.get("permalink"),"thumbnail":entry.get("thumbnail_url"),
+            "views":metrics.get("views"),"permalink":entry.get("permalink"),"thumbnail":entry.get("thumbnail_url"),
+            "metrics":metrics,
         })
         if len(posts) >= 12:
             break
