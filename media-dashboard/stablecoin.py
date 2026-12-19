@@ -17,7 +17,7 @@ SCRIPT = [
     (8, "USDC and USDT both track the dollar, with different issuers and reserve policies."),
     (8, "Reserves and redemptions help keep the peg. Redemption terms depend on the issuer."),
     (8, "During market stress, the price can fall below its target. That's called a depeg."),
-    (9, "Before transferring, check the token, the network, and the recipient's address. A network mismatch can make recovery difficult."),
+    (9, "Before sending, check the token, network, and address. Mistakes can be hard to reverse."),
     (5, "Visit blackintellisense dot com."),
 ]
 CAPTION = (
