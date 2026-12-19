@@ -5,7 +5,7 @@ on:
       mode:
         description: Pekerjaan yang akan diperiksa
         type: choice
-        options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, slot-status]
+        options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, stablecoin, slot-status]
         default: insights
       draft_slot:
         description: Slot WIB untuk mode otc45 atau slot-status, format YYYY-MM-DDTHH:MM
@@ -132,6 +132,32 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: python3 media-dashboard/brand60.py
+
+  stablecoin:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'stablecoin'
+    concurrency:
+      group: black-intellisense-stablecoin
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install FFmpeg if needed
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Render Stablecoin and save privately
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: python3 media-dashboard/stablecoin.py
 
   brand60-revise:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'brand60-revise'
