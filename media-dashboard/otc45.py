@@ -52,7 +52,7 @@ def audio_bed(path, duration=45, sound_cues=None):
         output.writeframes(samples.tobytes())
 
 
-def mix_audio(directory, scratch, token, script=SCRIPT, asset_folder="otc45", sound_cues=None):
+def mix_audio(directory, scratch, token, script=SCRIPT, asset_folder="otc45", sound_cues=None, *, voice=VOICE, voice_name="Liam"):
     duration = sum(length for length, _ in script)
     bed = scratch/"bed.wav"
     audio_bed(bed,duration,sound_cues)
@@ -64,15 +64,15 @@ def mix_audio(directory, scratch, token, script=SCRIPT, asset_folder="otc45", so
         path = scratch/f"voice-{index}.mp3"
         body = json.dumps({"text":text,"model_id":"eleven_multilingual_v2"}).encode()
         path.write_bytes(fetch(
-            f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128",
+            f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128",
             method="POST", headers={"xi-api-key":token,"Content-Type":"application/json","Accept":"audio/mpeg"},
-            payload=body,stage=f"Liam narration {index}",
+            payload=body,stage=f"{voice_name} narration {index}",
         ))
         length = float(subprocess.check_output([
             "ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(path),
         ]))
         if length > scene_duration-.14:
-            raise SystemExit(f"Liam take {index} is longer than its scene. Shorten the line before rendering.")
+            raise SystemExit(f"{voice_name} take {index} is longer than its scene. Shorten the line before rendering.")
         command.extend(["-i",str(path)])
         filters.append(f"[{index}:a]adelay={offset+100}:all=1[v{index}]")
         tracks.append(f"[v{index}]")

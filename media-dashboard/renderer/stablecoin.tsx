@@ -2,12 +2,12 @@ import React from 'react';
 import {AbsoluteFill, Audio, Composition, Img, interpolate, registerRoot, spring, staticFile, useCurrentFrame} from 'remotion';
 
 const scenes = [
-  {title:'Stablecoin', detail:'Apa yang menjaga nilainya?', section:'Patokan', end:7},
-  {title:'Satu target.\nDua penerbit.', detail:'USDC dan USDT menargetkan nilai US$1.', section:'Penerbit', end:15},
-  {title:'Bagaimana patokan dijaga?', detail:'Cadangan dan penebusan membantu menjaga harga dekat target.', section:'Cadangan', end:23},
-  {title:'Saat patokan lepas.', detail:'Depeg terjadi ketika harga menyimpang dari targetnya.', section:'Depeg', end:31},
-  {title:'Sebelum transfer.', detail:'Cocokkan tiga hal di pengirim dan penerima.', section:'Transfer', end:40},
-  {title:'Black IntelliSense.', detail:'Visit blackintellisense.com', section:'', end:45},
+  {title:'Stablecoin', detail:'What keeps it stable?', section:'Peg', end:7},
+  {title:'One target.\nTwo issuers.', detail:'USDC and USDT both target US$1.', section:'Issuers', end:15},
+  {title:'How the peg holds', detail:'Reserves and redemptions help keep the price near its target.', section:'Reserves', end:23},
+  {title:'When the peg breaks', detail:'A depeg is when the market price moves away from its target.', section:'Depeg', end:31},
+  {title:'Before you transfer', detail:'Check these three details on both sides.', section:'Transfer', end:40},
+  {title:'Black IntelliSense.', detail:'Visit blackintellisense.com.', section:'', end:45},
 ];
 const ink='#1d1d1f';
 const purple='#6540d2';
@@ -26,13 +26,13 @@ function Coin({code,rotation=0}:{code:'usdc'|'usdt';rotation?:number}) {
 function Content({index,frame}:{index:number;frame:number}) {
   const turn=21*Math.sin(frame/29);
   const reveal=spring({frame,fps:30,config:{damping:23,stiffness:105}});
-  const rows=index===2?[['Cadangan','Aset yang mendukung token'],['Penebusan','Akses dan syarat dari penerbit']]:
-    [['Token','Simbol dan kontrak'],['Jaringan','Sama di kedua sisi'],['Alamat','Periksa sebelum kirim']];
+  const rows=index===2?[['Reserves','Assets backing the token'],['Redemptions','Access and terms set by the issuer']]:
+    [['Token','Symbol and contract address'],['Network','Must match on both sides'],['Recipient','Double-check the destination address']];
   if (index===0) return <div style={{...card,padding:'46px 52px',height:536}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-      <span style={{fontSize:29,color:'#575762'}}>Target nilai</span><span style={{fontSize:26,color:purple}}>USD</span>
+      <span style={{fontSize:29,color:'#575762'}}>Target value</span><span style={{fontSize:26,color:purple}}>USD</span>
     </div>
-    <div style={{...number,fontSize:154,margin:'26px 0 26px'}}>US$1<span style={{fontSize:88,color:'#747482'}}>,00</span></div>
+    <div style={{...number,fontSize:154,margin:'26px 0 26px'}}>US$1<span style={{fontSize:88,color:'#747482'}}>.00</span></div>
     <div style={{borderTop:'2px solid '+border,paddingTop:31,display:'flex',gap:36}}>
       <Coin code="usdc" rotation={turn}/><Coin code="usdt" rotation={-turn}/>
     </div>
@@ -50,7 +50,7 @@ function Content({index,frame}:{index:number;frame:number}) {
     const current=1-.05*offset;
     return <div style={{...card,padding:32,height:496}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-        <strong style={{...number,fontSize:58}}>US${current.toFixed(2)}</strong><span style={{color:'#a6142b',fontSize:27}}>Ilustrasi</span>
+        <strong style={{...number,fontSize:58}}>US${current.toFixed(2)}</strong><span style={{color:'#a6142b',fontSize:27}}>Illustrative</span>
       </div>
       <svg width="736" height="260" viewBox="0 0 736 260" style={{display:'block',marginTop:27,overflow:'visible'}}>
         <line x1="0" x2="736" y1="62" y2="62" stroke="#9e9eab" strokeWidth="3" strokeDasharray="9 11"/>
@@ -58,7 +58,7 @@ function Content({index,frame}:{index:number;frame:number}) {
           fill="none" stroke="#ad243b" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round"
           pathLength="1" strokeDasharray="1" strokeDashoffset={1-offset}/>
       </svg>
-      <span style={{fontSize:27,color:'#575762'}}>Garis putus-putus · Target US$1</span>
+      <span style={{fontSize:27,color:'#575762'}}>Dashed line · US$1 target</span>
     </div>;
   }
   return <div style={{...card,padding:'8px 28px'}}>

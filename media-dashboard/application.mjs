@@ -86,7 +86,7 @@ export const createWorker = getVault => {
         return json({updated},updated?200:409);
       }
       const libraryImport = /^\/api\/production\/library\/([a-f0-9-]{36})$/.exec(url.pathname);
-      if (libraryImport && request.method==='GET') {
+      if (libraryImport && ['GET','HEAD'].includes(request.method)) {
         const id=libraryImport[1];
         if (!url.searchParams.has('media')) return json({exists:(await vault.list()).includes(id)});
         const item=await vault.libraryItem(id);
@@ -106,7 +106,16 @@ export const createWorker = getVault => {
         if (buffer.byteLength!==size || new TextDecoder().decode(buffer.slice(4,8))!=='ftyp') return json({error:'Format MP4 tidak valid.'},400);
         const variant=request.headers.get('X-Draft-Variant');
         if (variant && !/^[a-z0-9-]{1,40}$/.test(variant)) return json({error:'Versi draf tidak valid.'},400);
-        const updated=await vault.replaceLibrary(libraryImport[1],Number(revision),buffer,variant);
+        const raw=request.headers.get('X-Draft-Metadata');
+        let metadata;
+        if (raw !== null) {
+          try { metadata=JSON.parse(raw); } catch { return json({error:'Metadata draf tidak valid.'},400); }
+          if (raw.length>3000 || typeof metadata?.title!=='string' || !metadata.title.trim() ||
+              metadata.title.length>100 || typeof metadata.caption!=='string' || metadata.caption.length>2000)
+            return json({error:'Metadata draf tidak valid.'},400);
+          metadata={title:metadata.title.trim(),caption:metadata.caption.trim()};
+        }
+        const updated=await vault.replaceLibrary(libraryImport[1],Number(revision),buffer,variant,metadata);
         return json({updated},updated?200:409);
       }
       if (libraryImport && request.method==='PUT') {
