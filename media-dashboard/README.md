@@ -15,3 +15,10 @@ Gunakan kalender WIB untuk meninjau jadwal. Buat permintaan dari naskah atau pil
 GitHub Actions memeriksa antrean sekitar lima menit sekali. Waktu mulai bisa terlambat karena penjadwalan runner dan pemrosesan Instagram. Job yang sudah jatuh tempo diproses satu per satu. Jika hasil publikasi tidak pasti, job masuk pemeriksaan manual agar Reel tidak dikirim ganda. Token OIDC mengikat akses runner pada workflow produksi dari branch utama BINEWS. Tautan impor video ke Meta hanya aktif selama job publikasi yang disetujui.
 
 Insights mengambil snapshot terbaru maksimal sekali per jam. Tayangan menampilkan jumlah Reel terbaru yang tersedia, bukan tayangan harian. Data yang tidak dilaporkan Meta ditandai tidak tersedia.
+
+
+## Identitas dashboard dan tab Asisten
+
+Gunakan ikon Black IntelliSense di `public/blackintellisense.png`. File ini adalah salinan aset resmi `renderer/public/brand60/brand.png` agar dashboard dan produksi memakai logo yang sama.
+
+Chat AI memakai Cloudflare Workers AI dan snapshot terakhir akun Instagram, antrean, dan kuota narasi. Chat menjawab pertanyaan dan memberi saran. Bagian Permintaan menyimpan usulan, balasan, dan status di penyimpanan privat dashboard. Permintaan dicatat untuk ditangani dan tidak langsung menjalankan perubahan, persetujuan, atau publikasi. Semua isi percakapan dan permintaan memerlukan sesi admin dashboard.

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2f2f7"><title>Media | Black IntelliSense.</title>
-<link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><script src="/appearance.js" defer></script><script src="/app.js" defer></script><script src="/insights.js" defer></script>
+<link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="/blackintellisense.png"><link rel="stylesheet" href="/style.css"><script src="/appearance.js" defer></script><script src="/app.js" defer></script><script src="/insights.js" defer></script><script src="/assistant.js" defer></script>
 </head>
 <body>
 <main id="login" class="login" hidden>
-  <div class="login-brand"><span class="mark">B.</span><h1>Black<br>IntelliSense.</h1></div>
+  <div class="login-brand"><span class="mark"><img src="/blackintellisense.png" alt="" width="48" height="48"></span><h1>Black<br>IntelliSense.</h1></div>
   <form id="login-form">
     <h2>Masuk ke Media</h2>
     <label>Username<input name="username" autocomplete="username" required></label>
@@ -18,13 +18,14 @@
 </main>
 <div id="dashboard" hidden>
   <aside>
-    <div class="rail-brand"><a class="mark" href="#ringkasan" aria-label="Black IntelliSense">B.</a>
+    <div class="rail-brand"><a class="mark" href="#ringkasan" aria-label="Black IntelliSense"><img src="/blackintellisense.png" alt="" width="48" height="48"></a>
     <div class="site-name">Black IntelliSense.<small>Media</small></div></div>
     <nav aria-label="Dashboard">
       <a href="#ringkasan" aria-current="page"><span class="nav-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Ringkasan</a>
       <a href="#performa"><span class="nav-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></svg></span>Performa</a>
       <a href="#reel"><span class="nav-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg></span>Pustaka Reel</a>
       <a href="#jadwal"><span class="nav-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span>Jadwal</a>
+      <a href="#asisten"><span class="nav-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 10h8M8 13h5"/></svg></span>Asisten</a>
     </nav>
     <div class="rail-footer">
       <div class="appearance" role="group" aria-label="Tema tampilan">
@@ -125,6 +126,28 @@
         </form>
         <div><p id="schedule-status" role="status"></p><div id="scheduled-jobs"></div></div>
       </div>
+    </section>
+    <section id="asisten" data-panel="asisten" class="assistant-grid" hidden>
+      <article class="panel">
+        <div class="section-head"><div class="assistant-heading"><img src="/blackintellisense.png" alt="" width="34" height="34"><div><h2>Chat AI</h2><small id="assistant-connection">Memeriksa koneksi…</small></div></div><button id="reload-assistant" type="button" class="plain-button">Muat ulang</button></div>
+        <ol id="assistant-messages" class="assistant-messages" role="log" aria-label="Riwayat percakapan"></ol>
+        <form id="assistant-chat-form" class="assistant-form">
+          <label for="assistant-chat-text">Tanya soal jadwal atau performa</label>
+          <textarea id="assistant-chat-text" name="text" rows="3" maxlength="1800" placeholder="Reel apa yang menunggu tinjauan?" required></textarea>
+          <button type="submit" disabled>Kirim ke AI</button>
+        </form>
+        <p id="assistant-chat-status" role="status"></p>
+      </article>
+      <article class="panel">
+        <h2>Permintaan</h2>
+        <form id="assistant-request-form" class="assistant-form">
+          <label for="assistant-request-text">Perubahan yang kamu inginkan</label>
+          <textarea id="assistant-request-text" name="text" rows="3" maxlength="1800" placeholder="Tambahkan filter topik di Pustaka Reel." required></textarea>
+          <button type="submit">Simpan permintaan</button>
+        </form>
+        <p id="assistant-request-status" role="status"></p>
+        <ol id="assistant-requests" class="assistant-requests" aria-label="Riwayat permintaan"></ol>
+      </article>
     </section>
   </main>
 </div>

@@ -53,6 +53,7 @@ function showLogin() {
   byId('attention-status').textContent = 'Memuat antrean…';
   byId('attention-jobs').replaceChildren();
   byId('attention-latest').textContent = 'Memuat data Instagram…';
+  window.clearDashboardAssistant?.();
   byId('dashboard').hidden = true;
   byId('login').hidden = false;
 }
@@ -133,12 +134,13 @@ byId('logout').addEventListener('click', async () => {
 byId('search').addEventListener('input', showReels);
 byId('close-player').addEventListener('click', () => player.close());
 player.addEventListener('close', () => { video.pause(); video.removeAttribute('src'); video.load(); });
-const pages = {ringkasan:'Ringkasan media',performa:'Performa Instagram',reel:'Pustaka Reel',jadwal:'Jadwal tayang'};
+const pages = {ringkasan:'Ringkasan media',performa:'Performa Instagram',reel:'Pustaka Reel',jadwal:'Jadwal tayang',asisten:'Asisten'};
 function updateNavigation() {
   const requested = location.hash.slice(1);
   const active = Object.hasOwn(pages,requested) ? requested : 'ringkasan';
   byId('page-heading').textContent = pages[active];
   document.querySelectorAll('[data-panel]').forEach(panel=>{panel.hidden=panel.dataset.panel!==active;});
+  if (active==='asisten' && !byId('dashboard').hidden) window.loadDashboardAssistant?.();
   document.querySelectorAll('nav a').forEach(link => {
     if (link.hash === '#'+active) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');

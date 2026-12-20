@@ -1,4 +1,5 @@
 import {allowedRunner, jobInput, scheduleTime} from './production.mjs';
+import {answerDashboard, boundedText, dashboardContext, requestStates} from './assistant.mjs';
 
 const encoder = new TextEncoder();
 const cookieName = 'bi_session';
@@ -58,6 +59,13 @@ export const createWorker = getVault => {
     const automatic = url.pathname.startsWith('/api/production/');
     if (automatic) {
       if (!await allowedRunner(request)) return json({error:'Runner tidak diizinkan.'},401);
+      if (url.pathname==='/api/production/assistant-check' && request.method==='GET') {
+        if (!env.AI) return json({ready:false},503);
+        try {
+          await answerDashboard(env.AI,[{role:'user',text:'Balas dengan satu kata: siap.'}],{});
+          return json({ready:true});
+        } catch { return json({ready:false},503); }
+      }
       if (url.pathname==='/api/production/slot-status' && request.method==='GET') {
         const raw=url.searchParams.get('at') ?? '';
         const timestamp=Number(raw);
@@ -259,6 +267,40 @@ export const createWorker = getVault => {
     }
     if (url.pathname==='/api/logout' && request.method==='POST') return json({ok:true},200,{'Set-Cookie':cookie('',0,url.protocol==='https:')});
     if (!await signedIn(request,env)) return json({error:'Silakan masuk.'},401);
+    if (url.pathname==='/api/assistant' && request.method==='GET') {
+      const [messages,items]=await Promise.all([vault.assistantMessages(),vault.assistantRequests()]);
+      return json({messages,items,enabled:Boolean(env.AI)});
+    }
+    if (['/api/assistant/chat','/api/assistant/requests'].includes(url.pathname) && request.method==='POST') {
+      const raw=await request.text();
+      let input;
+      try { input=raw.length<=8000 && JSON.parse(raw); } catch {}
+      const message=boundedText(input?.text);
+      if (!message) return json({error:'Tulis pesan, maksimal 1.800 karakter.'},400);
+      if (url.pathname.endsWith('/requests')) return json({item:await vault.addAssistantRequest(message)},201);
+      if (!env.AI) return json({error:'Chat AI belum terhubung.'},503);
+      const turn=await vault.beginAssistantMessage(message);
+      if (turn.error) return json({error:turn.error},turn.status);
+      let reply, failed=false;
+      try {
+        reply=await answerDashboard(env.AI,turn.history,await dashboardContext(vault));
+      } catch {
+        failed=true;
+        reply='AI belum bisa menjawab. Coba lagi nanti.';
+      }
+      const messages=await vault.finishAssistantMessage(turn.lease,reply,failed);
+      return json({messages});
+    }
+    const requestUpdate=/^\/api\/assistant\/requests\/([a-f0-9-]{36})$/.exec(url.pathname);
+    if (requestUpdate && request.method==='POST') {
+      const raw=await request.text();
+      let input;
+      try { input=raw.length<=8000 && JSON.parse(raw); } catch {}
+      const reply=boundedText(input?.reply,3500);
+      if (!reply || !requestStates.includes(input?.status)) return json({error:'Status atau balasan tidak valid.'},400);
+      const updated=await vault.replyAssistantRequest(requestUpdate[1],input.status,reply);
+      return updated ? json({updated}) : json({error:'Permintaan tidak ditemukan.'},404);
+    }
     if (url.pathname === '/api/insights' && request.method === 'GET') {
       const [history, quota] = await Promise.all([vault.insightsHistory(),vault.quota()]);
       return json({history,quota});

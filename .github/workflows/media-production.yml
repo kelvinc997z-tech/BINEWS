@@ -5,7 +5,7 @@ on:
       mode:
         description: Pekerjaan yang akan diperiksa
         type: choice
-        options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, stablecoin, otc-quote, otc-quote-outro, slot-status]
+        options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, stablecoin, otc-quote, otc-quote-outro, assistant-check, slot-status]
         default: insights
       draft_slot:
         description: Slot WIB untuk mode otc45, otc-quote atau slot-status, format YYYY-MM-DDTHH:MM
@@ -132,6 +132,29 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: python3 media-dashboard/brand60.py
+
+  assistant-check:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'assistant-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Workers AI using synthetic text only
+        run: |
+          cd media-dashboard
+          python3 - <<'PY'
+          import json
+          from produce import HOST, fetch, oauth
+          result = json.loads(fetch(HOST + "/api/production/assistant-check",
+                                    headers={"Authorization":"Bearer " + oauth(),"User-Agent":"curl/8.14.1"},
+                                    stage="Workers AI connectivity"))
+          if result.get("ready") is not True:
+              raise SystemExit("Workers AI is not ready")
+          print("Workers AI responded to a synthetic connectivity check.")
+          PY
 
   otc-quote-outro:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'otc-quote-outro'
