@@ -5,7 +5,7 @@ on:
       mode:
         description: Pekerjaan yang akan diperiksa
         type: choice
-        options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, stablecoin, otc-quote, slot-status]
+        options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, stablecoin, otc-quote, otc-quote-outro, slot-status]
         default: insights
       draft_slot:
         description: Slot WIB untuk mode otc45, otc-quote atau slot-status, format YYYY-MM-DDTHH:MM
@@ -132,6 +132,33 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: python3 media-dashboard/brand60.py
+
+  otc-quote-outro:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'otc-quote-outro'
+    concurrency:
+      group: black-intellisense-otc-quote
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: BINEWS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install FFmpeg if needed
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Restore the previous Stablecoin outro in the private OTC review draft
+        run: python3 media-dashboard/otc_quote_outro.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stablecoin-otc-review-revised
+          path: ${{ runner.temp }}/stablecoin-otc-revised.mp4
+          if-no-files-found: ignore
+          retention-days: 7
 
   otc-quote:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'otc-quote'

@@ -65,8 +65,12 @@ export const createWorker = getVault => {
         return json({counts:await vault.slotStatus(timestamp)});
       }
 
-      if (url.pathname === '/api/production/otc45-cta' && ['GET','PUT'].includes(request.method)) {
-        const id='45b1c9e6-06e4-4233-8a96-fa4f8ce5c540';
+      const revisionDraft = {
+        '/api/production/otc45-cta':'45b1c9e6-06e4-4233-8a96-fa4f8ce5c540',
+        '/api/production/otc-quote-outro':'82833115-1c18-4590-ad21-9e86eec9b232',
+      }[url.pathname];
+      if (revisionDraft && ['GET','PUT'].includes(request.method)) {
+        const id=revisionDraft;
         const job=await vault.get(id);
         if (job?.state!=='review' || job.media!==id) return json({error:'Draf harus berstatus tinjauan.'},409);
         if (request.method==='GET') {
