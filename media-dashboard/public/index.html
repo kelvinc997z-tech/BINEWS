@@ -39,6 +39,14 @@
     <header class="workspace-toolbar"><div class="workspace-actions"><a class="account" href="https://www.instagram.com/blackintellisense/" target="_blank" rel="noopener">@blackintellisense ↗</a><button type="button" id="open-notifications" class="plain-button" aria-haspopup="dialog">Notifikasi <span id="notification-count" hidden></span></button></div></header>
     <h1 id="page-heading">Ringkasan media</h1>
     <div id="ringkasan" data-panel="ringkasan" hidden>
+      <section class="panel attention-panel" aria-labelledby="attention-heading">
+        <div class="section-head"><h2 id="attention-heading">Perlu Tindakan</h2><a href="#jadwal">Buka jadwal ↗</a></div>
+        <div class="attention-grid">
+          <div><h3>Slot berikutnya</h3><p id="attention-next">Memuat jadwal…</p></div>
+          <div><h3>Menunggu tindakan</h3><p id="attention-status" role="status">Memuat antrean…</p><ul id="attention-jobs"></ul></div>
+          <div><h3>Reel terbaru</h3><p id="attention-latest">Memuat data Instagram…</p></div>
+        </div>
+      </section>
       <section class="panel quota-bar" aria-labelledby="quota-heading">
         <h2 id="quota-heading">Kuota ElevenLabs</h2>
         <p id="quota-status" role="status">Memuat kuota…</p>

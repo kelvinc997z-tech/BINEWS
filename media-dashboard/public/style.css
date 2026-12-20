@@ -518,3 +518,16 @@ dialog, .growth-label, .audience-donut > div { background:var(--paper); color:va
 .table-scroll th { color:var(--muted); }
 .table-scroll td:first-child { min-width:150px; max-width:260px; white-space:normal; }
 .table-scroll td:nth-child(n+3) { text-align:right; font-variant-numeric:tabular-nums; }
+
+.attention-panel { margin-bottom:12px; }
+.attention-panel .section-head > a { font-size:.84rem; text-underline-offset:3px; }
+.attention-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr); gap:12px; margin-top:12px; }
+.attention-grid > div { min-width:0; border:1px solid var(--line); border-radius:8px; padding:12px; background:var(--surface); }
+.attention-grid h3 { font-size:.9rem; margin:0 0 6px; }
+.attention-grid p, .attention-grid ul { margin:0; font-size:.84rem; color:var(--muted); }
+.attention-grid ul { list-style:none; padding:0; }
+.attention-grid li { border-top:1px solid var(--line); margin-top:7px; padding-top:7px; }
+.attention-grid small { display:block; margin-top:4px; }
+.attention-grid a, .attention-grid .plain-button { color:var(--accent); overflow-wrap:anywhere; }
+.attention-grid .plain-button { border:0; padding:0; background:transparent; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:760px) { .attention-grid { grid-template-columns:1fr; } }

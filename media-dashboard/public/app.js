@@ -47,6 +47,10 @@ function showLogin() {
   previewOpened = false;
   scheduleSignature = undefined;
   scheduleRequest++;
+  byId('attention-next').textContent = 'Memuat jadwal…';
+  byId('attention-status').textContent = 'Memuat antrean…';
+  byId('attention-jobs').replaceChildren();
+  byId('attention-latest').textContent = 'Memuat data Instagram…';
   byId('dashboard').hidden = true;
   byId('login').hidden = false;
 }
@@ -91,7 +95,7 @@ async function showDashboard() {
   showReels();
   while (scheduleMedia.options.length > 1) scheduleMedia.remove(1);
   for (const reel of reels) scheduleMedia.add(new Option(reel.title,reel.id));
-  showSchedule().catch(error => {scheduleStatus.textContent = error.message;});
+  showSchedule().catch(showScheduleError);
   window.loadInstagramInsights?.();
 }
 
@@ -190,18 +194,62 @@ async function decision(job, action, body) {
   }
 }
 
+function focusScheduledJob(id) {
+  if (location.hash !== '#jadwal') history.pushState(null,'','#jadwal');
+  updateNavigation();
+  byId('job-'+id)?.focus();
+}
+
+function showScheduleError(error) {
+  scheduleStatus.textContent=error.message;
+  byId('attention-status').textContent='Antrean gagal dimuat. Buka Jadwal untuk memuat ulang.';
+}
+
+function renderAttention(jobs) {
+  const now = Date.now();
+  const upcoming = jobs.filter(job=>job.state==='approved' && job.schedule>now)
+    .sort((a,b)=>a.schedule-b.schedule)[0];
+  const next = byId('attention-next');
+  next.replaceChildren();
+  if (upcoming) {
+    next.append(scheduleButton(upcoming.title,()=>focusScheduledJob(upcoming.id)),
+      element('small',formatDate.format(upcoming.schedule)+' WIB'));
+  } else {
+    next.textContent='Belum ada Reel yang disetujui untuk slot berikutnya.';
+  }
+  const actions = jobs.flatMap(job=>{
+    let action;
+    if (job.state==='render_failed') action='Render gagal';
+    else if (job.state==='publish_review') action='Periksa publikasi';
+    else if (job.state==='review') action=job.schedule>now?'Tinjau dan setujui draf':'Ubah jadwal draf';
+    return action ? [{job,action}] : [];
+  }).sort((a,b)=>a.job.schedule-b.job.schedule);
+  const status = byId('attention-status');
+  status.textContent=actions.length ? actions.length+' Reel perlu ditangani.' : 'Tidak ada Reel yang perlu ditangani.';
+  byId('attention-jobs').replaceChildren(...actions.slice(0,4).map(({job,action})=>{
+    const row = element('li');
+    row.append(scheduleButton(job.title,()=>focusScheduledJob(job.id)),element('small',action));
+    return row;
+  }));
+  if (actions.length>4) {
+    const more = element('a','Lihat '+(actions.length-4)+' lainnya di Jadwal');
+    more.href='#jadwal';
+    status.append(' ',more);
+  }
+}
+
 function scheduleRefresh(delay) {
   clearTimeout(queueTimer);
   queueTimer=setTimeout(async()=>{
     if (byId('dashboard').hidden) return;
-    if (document.hidden || player.open || byId('scheduled-jobs').contains(document.activeElement)) {
+    if (document.hidden || player.open || byId('scheduled-jobs').contains(document.activeElement) || byId('attention-jobs').contains(document.activeElement) || byId('attention-next').contains(document.activeElement)) {
       scheduleRefresh(delay);
       return;
     }
     try { await showSchedule(); }
     catch (error) {
       if (error.status===401) showLogin();
-      else scheduleRefresh(60_000);
+      else { showScheduleError(error); scheduleRefresh(60_000); }
     }
   },delay);
 }
@@ -222,9 +270,13 @@ async function showSchedule() {
       showPlayer(reel);
     }
   }
-  const signature=JSON.stringify(jobs.map(job=>[job.id,job.state,job.schedule,job.detail,job.media,job.schedule>Date.now()]));
-  if (signature===scheduleSignature) return;
+  const signature=JSON.stringify(jobs.map(job=>[job.id,job.title,job.state,job.schedule,job.detail,job.media,job.missedSchedule,job.schedule>Date.now()]));
+  if (signature===scheduleSignature) {
+    if (byId('attention-status').textContent.startsWith('Antrean gagal')) renderAttention(jobs);
+    return;
+  }
   scheduleSignature=signature;
+  renderAttention(jobs);
   byId('published-count').textContent = jobs.filter(job=>job.state==='published').length;
   window.renderProductionCalendar?.(jobs);
   const list = byId('scheduled-jobs');
@@ -307,9 +359,7 @@ function showNotifications({items,unread}) {
     link.type='button';
     link.addEventListener('click',()=>{
       notificationsDialog.close();
-      history.pushState(null,'','#jadwal');
-      updateNavigation();
-      byId('job-'+item.jobId)?.focus();
+      focusScheduledJob(item.jobId);
     });
     row.append(element('strong',notificationLabels[item.state] ?? item.state),link,
       element('small',(item.state==='approved'?'Tayang '+formatDate.format(item.scheduled):formatDate.format(item.created))+' WIB'));

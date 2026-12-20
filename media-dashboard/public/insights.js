@@ -229,6 +229,20 @@
       const total=latest?views(latest):null;
       byId('views').textContent=total!==null?number.format(total):'—';
       const posts=latest?.posts??[];
+      const latestPost = posts.filter(post=>post.published>0).sort((a,b)=>b.published-a.published)[0];
+      const latestCard = byId('attention-latest');
+      latestCard.replaceChildren();
+      if (latestPost) {
+        const post = element(latestPost.permalink?'a':'strong',latestPost.title || 'Instagram Reel');
+        if (latestPost.permalink) {
+          post.href=latestPost.permalink;
+          post.target='_blank';
+          post.rel='noopener noreferrer';
+        }
+        latestCard.append(post,element('small',dayLabel.format(latestPost.published)+' '+time.format(latestPost.published)+' WIB'));
+      } else {
+        latestCard.textContent='Belum ada Reel terbit yang terbaca.';
+      }
       postList('recent-posts',posts.slice(0,6),'Belum ada Reel terbit yang terbaca.');
       postList('top-posts',posts.filter(post=>post.views!==null).sort((a,b)=>b.views-a.views).slice(0,3),'Metrik tayangan belum tersedia.');
       growth();
@@ -236,6 +250,7 @@
       heatmap(posts);
     } catch {
       byId('instagram-status').textContent='Data gagal dimuat';
+      byId('attention-latest').textContent='Data Instagram gagal dimuat.';
       const audienceStatus=byId('audience-status');
       audienceStatus.hidden=false;
       audienceStatus.textContent='Data audiens gagal dimuat.';
