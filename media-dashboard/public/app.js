@@ -7,6 +7,7 @@ const reelScheduleForm = byId('reel-schedule-form');
 const notificationsDialog = byId('notifications-dialog');
 let latestNotification = 0;
 let reels = [];
+let reelJobs = [];
 let scheduleSignature;
 let scheduleRequest = 0;
 let queueTimer;
@@ -46,6 +47,7 @@ function showLogin() {
   clearTimeout(queueTimer);
   previewOpened = false;
   scheduleSignature = undefined;
+  reelJobs = [];
   scheduleRequest++;
   byId('attention-next').textContent = 'Memuat jadwal…';
   byId('attention-status').textContent = 'Memuat antrean…';
@@ -56,21 +58,31 @@ function showLogin() {
 }
 
 function showReels() {
+  const items = new Map(reels.map(reel=>[reel.id,reel]));
+  const linked = new Set();
+  for (const job of reelJobs) {
+    if (linked.has(job.media)) continue;
+    linked.add(job.media);
+    const item = items.get(job.media) ?? {id:job.media,title:job.title,type:'Video produksi'};
+    items.set(job.media,{...item,jobId:job.id,state:job.state});
+  }
   const query = byId('search').value.trim().toLowerCase();
-  const filtered = reels.filter(reel => (reel.title + ' ' + reel.type).toLowerCase().includes(query));
+  const filtered = [...items.values()].filter(reel => (reel.title + ' ' + reel.type).toLowerCase().includes(query));
   byId('empty').hidden = filtered.length > 0;
   byId('reels').replaceChildren(...filtered.map(reel => {
     const row = element('article', '', 'reel');
     const icon = element('div', '▶', 'reel-icon');
     icon.setAttribute('aria-hidden', 'true');
     const summary = element('div');
-    summary.append(element('h3', reel.title), element('small', reel.type + ' · ' + reel.duration + ' · Draf'));
+    const details = [reel.type,reel.duration,reel.state ? labels[reel.state] : 'Draf'].filter(Boolean).join(' · ');
+    summary.append(element('h3', reel.title), element('small', details));
     const play = element('button', 'Tonton');
     play.type = 'button';
     play.setAttribute('aria-label', 'Tonton ' + reel.title);
     play.addEventListener('click', () => showPlayer(reel));
-    const schedule = scheduleButton('Jadwalkan posting',()=>openReelSchedule(reel));
-    schedule.setAttribute('aria-label','Jadwalkan posting '+reel.title);
+    const scheduleLabel = reel.jobId ? 'Lihat di Jadwal' : 'Jadwalkan posting';
+    const schedule = scheduleButton(scheduleLabel,()=>reel.jobId ? focusScheduledJob(reel.jobId) : openReelSchedule(reel));
+    schedule.setAttribute('aria-label',scheduleLabel+' '+reel.title);
     const actions = element('div','','reel-actions');
     actions.append(play,schedule);
     row.append(icon, summary, actions);
@@ -276,6 +288,9 @@ async function showSchedule() {
     return;
   }
   scheduleSignature=signature;
+  reelJobs=jobs.filter(job=>job.media && ['review','approved','publishing','published','publish_review'].includes(job.state))
+    .sort((a,b)=>b.schedule-a.schedule);
+  showReels();
   renderAttention(jobs);
   byId('published-count').textContent = jobs.filter(job=>job.state==='published').length;
   window.renderProductionCalendar?.(jobs);
