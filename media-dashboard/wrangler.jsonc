@@ -31,6 +31,7 @@
       "new_sqlite_classes": [
         "DraftVault"
       ]
-    }
+    },
+    {"tag":"v2-drack-assistant","new_sqlite_classes":["DrackAssistantVault"]}
   ]
 }
