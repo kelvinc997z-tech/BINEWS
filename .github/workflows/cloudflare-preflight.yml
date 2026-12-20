@@ -65,5 +65,19 @@ jobs:
               raise SystemExit("Zone access remains unverified. Check Zone Read on blackintellisense.cloud.")
           if zone.get("status") != "active":
               raise SystemExit("Target zone is not active yet.")
+          pages, pages_error = get(f"accounts/{account}/pages/projects")
+          if pages_error:
+              print("Drack Pages lookup:", pages_error)
+          else:
+              matching = [p for p in (pages or []) if "media.drack.online" in p.get("domains", [])]
+              for project in matching:
+                  cfg = project.get("deployment_configs", {}).get("production", {})
+                  build = project.get("build_config", {})
+                  print("Drack Pages project:", project["name"])
+                  print("Drack output directory:", build.get("destination_dir"))
+                  print("Drack Pages runtimes:", "AI" if cfg.get("ai_bindings") else "no AI",
+                        "D1" if cfg.get("d1_databases") else "no D1")
+              if not matching:
+                  print("Drack Pages lookup: no matching custom domain in this account.")
           print("Read-only checks passed.")
           PY
