@@ -8,6 +8,8 @@ Endpoint unggah admin menerima `PUT /api/media/intro` dan `PUT /api/media/otc`. 
 
 ## Kalender dan produksi Reel
 
+Gunakan kembali outro lima detik dari draf **Stablecoins: What Keeps Them Stable?** versi Inggris Daniel tanggal 19 Desember 2026. Ambil klip gambar dan audio penutup dari aset draf yang tersimpan agar logo, CTA, dan tempo tetap sama pada Reel baru.
+
 Gunakan kalender WIB untuk meninjau jadwal. Buat permintaan dari naskah atau pilih MP4 yang sudah berada di pustaka. Render 3D memakai Remotion dan narasi Liam. Setelah draf tersedia, tinjau dan setujui publikasi secara eksplisit. Mengubah jadwal yang sudah disetujui mengembalikannya ke tinjauan.
 
 GitHub Actions memeriksa antrean sekitar lima menit sekali. Waktu mulai bisa terlambat karena penjadwalan runner dan pemrosesan Instagram. Job yang sudah jatuh tempo diproses satu per satu. Jika hasil publikasi tidak pasti, job masuk pemeriksaan manual agar Reel tidak dikirim ganda. Token OIDC mengikat akses runner pada workflow produksi dari branch utama BINEWS. Tautan impor video ke Meta hanya aktif selama job publikasi yang disetujui.
