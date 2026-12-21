@@ -7,6 +7,11 @@ on:
         type: choice
         options: [insights, quota, render, otc45, otc45-cta, brand60, brand60-revise, stablecoin, otc-quote, otc-quote-outro, otc-network-review, assistant-check, slot-status]
         default: insights
+      draft_topic:
+        description: Topik draf OTC untuk review
+        type: choice
+        options: [network, settlement]
+        default: network
       draft_slot:
         description: Slot WIB untuk mode otc45, otc-quote atau slot-status, format YYYY-MM-DDTHH:MM
         type: string
@@ -241,6 +246,7 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           DRAFT_SLOT: ${{ inputs.draft_slot }}
+          DRAFT_TOPIC: ${{ inputs.draft_topic }}
         run: python3 media-dashboard/otc_network_review.py
       - uses: actions/upload-artifact@v4
         with:

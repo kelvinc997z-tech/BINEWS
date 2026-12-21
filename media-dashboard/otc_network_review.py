@@ -27,28 +27,57 @@ CAPTION = (
     "#CryptoOTC #USDC #Stablecoins #BlackIntelliSense"
 )
 
+SETTLEMENT_SCRIPT = [
+    (7, "The quote expires at noon. When will your stablecoins actually arrive?"),
+    (8, "Quote expiry is the last chance to accept the price. Settlement is when delivery is completed."),
+    (10, "Ask what starts the clock. Some desks count from cleared funds. Others may also require on-chain confirmations."),
+    (7, "Check the cutoff and time zone. Ask what happens after hours."),
+    (9, "Before accepting, get the deadline and ask how the desk confirms delivery or handles a delay."),
+    (4, "Black IntelliSense."),
+]
+SETTLEMENT_SCENES = [
+    {"end": 7, "title": "When does your USDC arrive?", "detail": "Before you accept an OTC quote", "rows": [["Quote expires", "12:00"], ["Delivery by", "Ask the desk"]]},
+    {"end": 15, "title": "Two different deadlines", "detail": "Check both before you accept", "rows": [["Quote expiry", "Accept the price"], ["Settlement", "Delivery completed"]]},
+    {"end": 25, "title": "What starts the clock?", "detail": "The trigger depends on the desk", "rows": [["Funds received", "Cleared funds"], ["On-chain", "Required confirmations"]]},
+    {"end": 32, "title": "Check the cutoff", "detail": "Check the desk’s operating hours", "rows": [["Time zone", "Confirm in writing"], ["After cutoff", "Ask when it settles"]]},
+    {"end": 41, "title": "Get the delivery deadline", "detail": "Before you accept the quote", "rows": [["Proof of delivery", "Ask how to verify"], ["If it’s delayed", "Ask who to contact"]]},
+    {"end": 45, "title": "Black IntelliSense.", "detail": "blackintellisense.com", "rows": []},
+]
+
 
 def main():
+    settlement = os.environ.get("DRAFT_TOPIC") == "settlement"
+    draft_id = "b20d6724-a80b-483a-a7a1-75a393728b49" if settlement else DRAFT_ID
+    script = SETTLEMENT_SCRIPT if settlement else SCRIPT
+    title = "USDC OTC: When Does Your Trade Settle?" if settlement else TITLE
+    caption = (
+        "Before accepting an OTC stablecoin quote, confirm when the settlement clock starts, "
+        "the cutoff and time zone, and how delivery is verified. The time shown is illustrative.\n\n"
+        "#CryptoOTC #USDC #Stablecoins #BlackIntelliSense"
+    ) if settlement else CAPTION
     slot = os.environ["DRAFT_SLOT"]
     if datetime.fromisoformat(slot + "+07:00") <= datetime.now(timezone.utc):
         raise SystemExit("Choose a future tentative WIB slot for the review draft.")
     token = os.environ["ELEVENLABS_API_KEY"].strip()
     if not token:
         raise SystemExit("ELEVENLABS_API_KEY is unavailable.")
-    url = HOST + "/api/production/import/" + DRAFT_ID
+    url = HOST + "/api/production/import/" + draft_id
     headers = {"Authorization": "Bearer " + oauth(), "User-Agent": "curl/8.14.1"}
     if json.loads(fetch(url, headers=headers, stage="Check private review draft"))["exists"]:
-        print("Private review draft already exists:", DRAFT_ID)
+        print("Private review draft already exists:", draft_id)
         return
     renderer = ROOT / "renderer"
     scratch = Path(os.environ["RUNNER_TEMP"]) / "otc-quote"
     scratch.mkdir(exist_ok=True)
     (renderer / "public" / "otc-quote").mkdir(exist_ok=True)
-    mix_audio(renderer, scratch, token, SCRIPT, "otc-quote")
+    mix_audio(renderer, scratch, token, script, "otc-quote")
     subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=renderer, check=True)
     output = scratch / "stablecoin-otc-final-quote.mp4"
     props = scratch / "props.json"
-    props.write_text(json.dumps({"subtitles": [text.replace("U S D C", "USDC") for _, text in SCRIPT]}))
+    video_props = {"subtitles": [text.replace("U S D C", "USDC") for _, text in script]}
+    if settlement:
+        video_props["scenes"] = SETTLEMENT_SCENES
+    props.write_text(json.dumps(video_props))
     subprocess.run([
         "npx", "--no-install", "remotion", "render", "otc-network-review.tsx", "OtcQuote", str(output),
         "--props=" + str(props), "--gl=swangle", "--codec=h264", "--pixel-format=yuv420p",
@@ -74,7 +103,7 @@ def main():
         "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(revised),
     ], check=True)
     verify(revised, 46)
-    metadata = {"title": TITLE, "script": " ".join(text for _, text in SCRIPT), "caption": CAPTION, "schedule": slot}
+    metadata = {"title": title, "script": " ".join(text for _, text in script), "caption": caption, "schedule": slot}
     response = json.loads(fetch(url, method="PUT", headers={
         "Authorization": "Bearer " + oauth(), "User-Agent": "curl/8.14.1",
         "Content-Type": "video/mp4", "X-Draft-Metadata": json.dumps(metadata, ensure_ascii=True),

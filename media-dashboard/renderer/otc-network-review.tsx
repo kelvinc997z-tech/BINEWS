@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Composition, Img, registerRoot, spring, staticFile, useCurrentFrame} from 'remotion';
 
-const scenes = [
+const defaultScenes = [
   {end:7, title:'Same token. Which network?', rows:[['Token','USDC'],['Before you send','Check the network']], detail:'USDC settlement'},
   {end:15, title:'Confirm which USDC', rows:[['Network','Ask the OTC desk'],['Token version','Native or bridged']], detail:'Use the supported token'},
   {end:25, title:'Match the network', rows:[['Deposit instructions','Network from the desk'],['Wallet selection','Same network']], detail:'An address alone may be ambiguous'},
@@ -10,7 +10,7 @@ const scenes = [
   {end:45, title:'Black IntelliSense.', rows:[], detail:'blackintellisense.com'},
 ];
 
-function Reel({subtitles=[]}:{subtitles?:string[]}) {
+function Reel({subtitles=[],scenes=defaultScenes}:{subtitles?:string[];scenes?:typeof defaultScenes}) {
   const frame=useCurrentFrame();
   const index=scenes.findIndex(scene=>frame<scene.end*30);
   const scene=scenes[index];
