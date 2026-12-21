@@ -14,11 +14,11 @@ from produce import HOST, ROOT, fetch, oauth
 DRAFT_ID = "9f6550ed-dcff-4cb2-b55e-7a650da53014"
 TITLE = "USDC OTC: Check the Network Before Sending"
 SCRIPT = [
-    (7, "Same token name, different network. Before sending U S D C, check which network your O T C desk accepts."),
-    (8, "Ask for the exact network and token. U S D C can exist on several chains, and a bridged version can have a different contract."),
-    (10, "Match the desk's deposit instructions with the network selected in your wallet. An address alone may not tell you which chain to use."),
-    (7, "If the desk allows it, send a small test and wait for it to credit before sending the rest."),
-    (9, "Confirm the network, token contract when relevant, address, and any required memo. If something differs, pause and ask the desk."),
+    (7, "Same token, different chain. Check the network before sending U S D C."),
+    (8, "Ask which network and token version your desk accepts. Native and bridged tokens can differ."),
+    (10, "Match the network in your wallet to the deposit instructions. The address alone may not identify the chain."),
+    (7, "If your desk allows a test transfer, wait for it to credit."),
+    (9, "Confirm the token, network, address, and any required memo. If one differs, check with the desk."),
     (4, "Black IntelliSense."),
 ]
 CAPTION = (
