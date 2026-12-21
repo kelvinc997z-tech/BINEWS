@@ -2,11 +2,11 @@ import React from 'react';
 import {AbsoluteFill, Audio, Composition, Img, registerRoot, spring, staticFile, useCurrentFrame} from 'remotion';
 
 const scenes = [
-  {end:7, title:'The chart price is a reference', rows:[['Reference price','US$1.000'],['Desk quote','US$1.002']], detail:'Illustrative example'},
-  {end:15, title:'What the desk quote covers', rows:[['Amount','1,000 USDC'],['Quote validity','Check the expiry']], detail:'Confirm before accepting'},
-  {end:25, title:'Calculate the trade value', rows:[['1,000 USDC × US$1.002','US$1,002']], detail:'Before fees · illustrative'},
-  {end:32, title:'Compare what you actually pay', rows:[['Trade value','US$1,002'],['Fee','US$3'],['Total to pay','US$1,005']], detail:'All-in total · illustrative'},
-  {end:41, title:'Read the settlement terms', rows:[['Before paying','Token, network and address'],['Before confirming','Expiry and delivery time']], detail:'Check each detail with the desk'},
+  {end:7, title:'Same token. Which network?', rows:[['Token','USDC'],['Before you send','Check the network']], detail:'USDC settlement'},
+  {end:15, title:'Confirm which USDC', rows:[['Network','Ask the OTC desk'],['Token version','Native or bridged']], detail:'Use the supported token'},
+  {end:25, title:'Match the network', rows:[['Deposit instructions','Network from the desk'],['Wallet selection','Same network']], detail:'An address alone may be ambiguous'},
+  {end:32, title:'Test before the full transfer', rows:[['If supported','Send a small test'],['Then','Wait for credit']], detail:'Confirm with your OTC desk'},
+  {end:41, title:'Check before sending', rows:[['Network and token','Match both'],['Address and memo','Check desk instructions']], detail:'Pause if any detail differs'},
   {end:45, title:'Black IntelliSense.', rows:[], detail:'blackintellisense.com'},
 ];
 
@@ -20,8 +20,7 @@ function Reel({subtitles=[]}:{subtitles?:string[]}) {
   return <AbsoluteFill style={{background:closing?'#121326':'#f2f2f7',color:closing?'#fff':'#1f2030',fontFamily:'Arial, sans-serif'}}>
     <Audio src={staticFile('otc-quote/mix.wav')}/>
     <div style={{position:'absolute',left:86,right:105,top:138,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-      <div style={{borderRadius:14,background:'#252044',color:'white',padding:'10px 16px',fontSize:38,fontWeight:800}}>B.</div>
-      <div style={{fontSize:29,fontWeight:700}}>Black IntelliSense</div>
+      <Img src={staticFile('brand60/brand.png')} style={{width:285,maxHeight:105,objectFit:'contain',objectPosition:'left center'}} />
     </div>
     <div style={{position:'absolute',top:closing?700:385,left:88,right:108,transform:'translateY('+((1-enter)*34)+'px)',opacity:enter}}>
       {!closing&&<Img src={staticFile('otc45/usdc.png')} style={{width:106,height:106,borderRadius:60,boxShadow:'0 15px 35px #3d70c643',marginBottom:28}} />}

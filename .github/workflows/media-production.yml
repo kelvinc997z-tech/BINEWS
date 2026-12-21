@@ -184,7 +184,7 @@ jobs:
           retention-days: 7
 
   otc-quote:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'otc-quote'
+    if: github.ref == 'refs/heads/production/otc-usdc-network-review' && github.event_name == 'workflow_dispatch' && inputs.mode == 'otc-quote'
     concurrency:
       group: black-intellisense-otc-quote
       cancel-in-progress: false
@@ -212,7 +212,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: stablecoin-otc-review
-          path: ${{ runner.temp }}/otc-quote/stablecoin-otc-final-quote.mp4
+          path: ${{ runner.temp }}/otc-quote/usdc-otc-network-review.mp4
           if-no-files-found: ignore
           retention-days: 7
 
